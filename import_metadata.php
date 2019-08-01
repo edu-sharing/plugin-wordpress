@@ -148,7 +148,7 @@ if (!empty($metadataurl)) {
         }
 
         echo 'Import sucessfull. Please reload your settings-page.<br>';
-        echo 'Link to register wordpess in the edusharing-repository: ' . plugins_url() . '/metadata.php';
+        echo 'Link to register wordpess in the edusharing-repository: ' . plugins_url() . '/edusharing/metadata.php';
         exit();
     } catch (Exception $e) {
         echo $e->getMessage();

@@ -62,6 +62,9 @@ function es_register_settings() {
 }
 add_action( 'admin_init', 'es_register_settings' );
 
+add_option( 'es_upload_option');
+register_setting( 'es_guest_group', 'es_upload_option');
+
 
 if(!get_option('es_publicKey')){
     $sslkeypair = edusharing_get_ssl_keypair();
@@ -208,6 +211,10 @@ function es_options_page()
             <tr>
                 <th scope="row"><label for="es_guest_id">guest_ID</label></th>
                 <td><input type="text" id="es_guest_id" name="es_guest_id" value="<?php echo get_option('es_guest_id'); ?>" /></td>
+            </tr>
+            <tr class="divider">
+                <th scope="row"><label for="es_upload_option"><?php _e( 'File-Upload', 'edusharing' ); ?></label></th>
+                <td><input type="checkbox" name="es_upload_option" value="1" <?php checked(1, get_option('es_upload_option'), true); ?> /></td>
             </tr>
         </table>
             <?php  submit_button(); ?>

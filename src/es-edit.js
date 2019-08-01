@@ -117,6 +117,37 @@ class esEdit extends Component {
             })
     }
 
+    export_page(){
+        const { attributes, setAttributes } = this.props;
+
+        const post_id = wp.data.select("core/editor").getCurrentPostId();
+        const post_title = wp.data.select("core/editor").getCurrentPost().title;
+
+        fetch(attributes.pluginURL + '/edusharing/fetch.php', {
+            method : 'post',
+            mode:    'cors',
+            headers: {
+                'Content-Type': 'application/json',  // sent request
+                'Accept':       'application/json'   // expected data sent back
+            },
+            body: JSON.stringify({
+                useCase: 'export',
+                post_id: post_id,
+                post_title: post_title
+            })
+        })
+            .then(function(response) {
+                if (response.status >= 200 && response.status < 300) {
+                    return response.text()
+                }
+                throw new Error(response.statusText)
+            })
+            .then(function(response) {
+                console.log(response);
+                alert(response);
+            })
+    }
+
     //open the repo & get data
     open_repo(repoTicket, repoDomain) {
         const { attributes, setAttributes } = this.props;
@@ -365,6 +396,13 @@ class esEdit extends Component {
                         </Button>
                     </div>
                 </PanelBody>
+                    <PanelBody title={ __( 'Export Test', 'edusharing') }>
+                        <Button onClick={() => {
+                            this.export_page()
+                        }}>
+                            {__('Seite Exportieren', 'edusharing')}
+                        </Button>
+                    </PanelBody>
                 </div>
             </InspectorControls>
         );

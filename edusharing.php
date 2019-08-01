@@ -20,6 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once(dirname(__FILE__).'/lib/cclib.php');
 require_once(dirname(__FILE__).'/lib/RenderParameter.php');
 require_once(dirname(__FILE__).'/optionsPage.php');
+require_once(dirname(__FILE__).'/restApi.php');
 
 $post_ID = Null;
 $postTitle = Null;
@@ -171,3 +172,37 @@ function delete_usage_on_post_delete($postid){
     return;
 }
 add_action('before_delete_post', 'delete_usage_on_post_delete');
+
+
+/**
+ * Add 'export' post status.
+ */
+function wpdocs_custom_post_status(){
+    register_post_status( 'export' );
+}
+add_action( 'init', 'wpdocs_custom_post_status' );
+
+
+function custom_upload_filter( $file ){
+
+    //error_log('file-type: '.$file{'type'});die();
+
+    $upload = get_option('es_upload_option');
+    if (!empty($upload)) {
+
+        $data_array = array(
+            "cm:name" => [$file['name']],
+        );
+        $apiUrl = get_option('es_repo_url') . 'rest/node/v1/nodes/-home-/-inbox-/children?type=ccm%3Aio&renameIfExists=true';
+        $node = callAPI('POST', $apiUrl, get_repo_ticket(), json_encode($data_array));
+        $response = json_decode($node, true);
+        error_log('Node-ID: ' . $response['node']['ref']['id']);
+
+        $apiUrl = get_option('es_repo_url') . 'rest/node/v1/nodes/-home-/' . $response['node']['ref']['id'] . '/content?versionComment=MAIN_FILE_UPLOAD&mimetype=' . $file['type'];
+        $repoFile = callAPI2($apiUrl, get_repo_ticket(), $file);
+
+    }
+
+    return $file;
+}
+add_filter('wp_handle_upload_prefilter', 'custom_upload_filter' );

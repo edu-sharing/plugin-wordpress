@@ -63,3 +63,7 @@
 .es-forms .submit{
     text-align: center;
 }
+
+.es-forms .divider{
+    margin-top: 25px;
+}

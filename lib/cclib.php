@@ -461,3 +461,107 @@ function edusharing_get_redirect_url($objectUrl, $displaymode, $postID, $objectV
 
     return $url;
 }
+
+
+function callAPI($method, $url, $ticket, $data){
+    $curl = curl_init();
+
+    switch ($method){
+        case "POST":
+            curl_setopt($curl, CURLOPT_POST, 1);
+            if ($data)
+                curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
+            break;
+        case "PUT":
+            curl_setopt($curl, CURLOPT_CUSTOMREQUEST, "PUT");
+            if ($data)
+                curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
+            break;
+        default:
+            if ($data)
+                $url = sprintf("%s?%s", $url, http_build_query($data));
+    }
+
+    // OPTIONS:
+    curl_setopt($curl, CURLOPT_URL, $url);
+    curl_setopt($curl, CURLOPT_HTTPHEADER, array(
+        'Authorization: EDU-TICKET '.$ticket,
+        'Accept: application/json',
+        'Content-Type: application/json',
+    ));
+    curl_setopt($curl, CURLOPT_RETURNTRANSFER, 1);
+    curl_setopt($curl, CURLOPT_HTTPAUTH, CURLAUTH_BASIC);
+
+    // EXECUTE:
+    try{
+        $result = curl_exec($curl);
+        if($result === false) {
+            trigger_error(curl_error($curl), E_USER_WARNING);
+        }
+    } catch (Exception $e) {
+        trigger_error($e->getMessage(), E_USER_WARNING);
+    }
+    //error_log('api called: '.$result);
+    if(!$result){die("Connection Failure");}
+    curl_close($curl);
+    return $result;
+}
+
+function callAPI2($url, $ticket, $file){
+
+    $ch = curl_init($url);
+    $headers = array(
+        'Authorization: EDU-TICKET '.$ticket,
+        'Accept: application/json'
+    );
+    $headers[] = 'Content-Type: multipart/form-data';
+    curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+    $cfile = curl_file_create($file['tmp_name'], $file['type'], 'file');
+    $fields = array('file' => $cfile);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, 0);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 0);
+    curl_setopt($ch, CURLOPT_POST, 1);
+    curl_setopt($ch, CURLOPT_SAFE_UPLOAD, 1);
+    curl_setopt($ch, CURLOPT_POSTFIELDS, $fields);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+    $res = curl_exec($ch);
+    $httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    if ($httpcode >= 200 && $httpcode < 308) {
+        curl_close($ch);
+        return json_decode($res);
+    }
+
+}
+
+function callAPI3($url, $ticket, $file){
+
+    $ch = curl_init($url);
+    $headers = array(
+        'Authorization: EDU-TICKET '.$ticket,
+        'Accept: application/json'
+    );
+    $headers[] = 'Content-Type: multipart/form-data';
+    curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+    $cfile = curl_file_create($file, 'text/xml', 'file');
+    $fields = array('file' => $cfile);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, 0);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 0);
+    curl_setopt($ch, CURLOPT_POST, 1);
+    curl_setopt($ch, CURLOPT_SAFE_UPLOAD, 1);
+    curl_setopt($ch, CURLOPT_POSTFIELDS, $fields);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+    $res = curl_exec($ch);
+    $httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+
+    error_log('api3 res1: '.print_r($res, true));
+    error_log('api3 httpcode: '.$httpcode);
+
+    if ($httpcode >= 200 && $httpcode < 308) {
+        curl_close($ch);
+        error_log('api3 res2: '.print_r($res, true));
+        return json_decode($res);
+    }
+
+}
