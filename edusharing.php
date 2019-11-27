@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once(dirname(__FILE__).'/lib/cclib.php');
 require_once(dirname(__FILE__).'/lib/RenderParameter.php');
 require_once(dirname(__FILE__).'/optionsPage.php');
-require_once(dirname(__FILE__).'/restApi.php');
+//require_once(dirname(__FILE__).'/restApi.php');
 
 $post_ID = Null;
 $postTitle = Null;
@@ -180,7 +180,7 @@ add_action('before_delete_post', 'delete_usage_on_post_delete');
 function wpdocs_custom_post_status(){
     register_post_status( 'export' );
 }
-add_action( 'init', 'wpdocs_custom_post_status' );
+//add_action( 'init', 'wpdocs_custom_post_status' );
 
 
 function custom_upload_filter( $file ){
@@ -196,7 +196,7 @@ function custom_upload_filter( $file ){
         $apiUrl = get_option('es_repo_url') . 'rest/node/v1/nodes/-home-/-inbox-/children?type=ccm%3Aio&renameIfExists=true';
         $node = callAPI('POST', $apiUrl, get_repo_ticket(), json_encode($data_array));
         $response = json_decode($node, true);
-        error_log('Node-ID: ' . $response['node']['ref']['id']);
+        //error_log('Node-ID: ' . $response['node']['ref']['id']);
 
         $apiUrl = get_option('es_repo_url') . 'rest/node/v1/nodes/-home-/' . $response['node']['ref']['id'] . '/content?versionComment=MAIN_FILE_UPLOAD&mimetype=' . $file['type'];
         $repoFile = callAPI2($apiUrl, get_repo_ticket(), $file);
@@ -205,4 +205,33 @@ function custom_upload_filter( $file ){
 
     return $file;
 }
-add_filter('wp_handle_upload_prefilter', 'custom_upload_filter' );
+//add_filter('wp_handle_upload_prefilter', 'custom_upload_filter' );
+
+
+function es_save_link_to_repo( $post_id, $post, $update ) {
+
+    if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) || $update == 1 )  {
+        return;
+    }
+
+    $post_title = get_the_title( $post_id );
+    $post_url = get_permalink( $post_id );
+
+    $data_array = array();
+    $groupIdUrl = 'https://'.get_option('es_repo_domain') . '/edu-sharing/rest/organization/v1/organizations/-home-/GROUP_ORG_'.$_SERVER['isMemberOf'];
+    $response = callAPI('GET', $groupIdUrl, get_repo_ticket(), json_encode($data_array));
+    $group = json_decode($response, true);
+    $groupID = $group[sharedFolder][id];
+    //$groupID = 'c2666c88-a7bd-4ee5-bee4-bcd5558ed3d8';
+
+    $apiUrl = 'https://'.get_option('es_repo_domain') . '/edu-sharing/rest/node/v1/nodes/-home-/'.$groupID.'/children?type=ccm%3Aio&renameIfExists=false';
+    $data_array = array(
+        "cm:name" => ['WP: '.$post_title],
+        "ccm:wwwurl" => [$post_url],
+    );
+    $node = callAPI('POST', $apiUrl, get_repo_ticket(), json_encode($data_array));
+    $response = json_decode($node, true);
+    //error_log('save Link: '.$response);
+    return;
+}
+add_action( 'save_post', 'es_save_link_to_repo', 10, 3 );
