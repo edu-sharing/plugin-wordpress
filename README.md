@@ -3,9 +3,9 @@ Contributors: edusharing
 Donate link: https://edu-sharing.com/
 Tags: edu-sharing, OER, Gutenberg
 Requires at least: 5.0
-Tested up to: 5.7
+Tested up to: 5.8.1
 Requires PHP: 7.0
-Stable tag: 1.0
+Stable tag: 1.1
 License: GPLv3 or later
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,3 +46,6 @@ Code is under the [GNU GENERAL PUBLIC LICENSE v3](./LICENSE).
 
 = 1.0 =
 This is the first release of this plugin.
+
+= 1.1 =
+Getting the repoTicket correctly.

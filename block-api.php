@@ -55,9 +55,10 @@ add_action('rest_api_init', function () {
 });
 function getTicket(WP_REST_Request $request) {
     $post_ID = $request->get_param( 'post_id' );
+    $repoTicket = get_repo_ticket();
 
-    update_post_meta( $post_ID, 'es_repo_ticket', get_repo_ticket() );
-    return 'Ticket for: '.$post_ID;
+    update_post_meta( $post_ID, 'es_repo_ticket', $repoTicket );
+    return $repoTicket;
 }
 
 add_action('rest_api_init', function () {
@@ -76,7 +77,6 @@ function previewImg(WP_REST_Request $request) {
     $objectVersion = $request->get_param( 'objectVersion' );
     $repoID = $request->get_param( 'repoID' );
     $resourceId = $request->get_param( 'resourceId' );
-
 
     if(substr(get_option('es_repo_url') , -1) == '/'){
         $previewservice = get_option('es_repo_url') . 'preview';

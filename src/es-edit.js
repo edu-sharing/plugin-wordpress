@@ -111,16 +111,14 @@ class esEdit extends Component {
             this.toggleIsEditing();
         }
 
+        const post_id = wp.data.select("core/editor").getCurrentPostId();
+
         //Window-Event-Listener gets the Objects data and sets the usage
         window.addEventListener('message', function handleRepo(event) {
             if (event.data.event == "APPLY_NODE") {
                 const node = event.data.data;
                 window.console.log(node);
                 window.win.close();
-
-                const post_id = wp.data.select("core/editor").getCurrentPostId();
-                const post_title = wp.data.select("core/editor").getCurrentPost().title;
-                const plugin_url = attributes.pluginURL + '/edusharing/';
 
                 //if there is an old object delete it's usage
                 if(attributes.objectUrl){
@@ -203,8 +201,15 @@ class esEdit extends Component {
             }
         }, false);
 
-        let url = repoDomain + '/components/search?&applyDirectories=true&reurl=WINDOW&ticket=' + repoTicket;
-        window.win = window.open(url);
+        wp.apiFetch({
+            path: 'edusharing/v1/getTicket/' +
+                '?post_id=' + post_id,
+        }).then(data => {
+            repoTicket = data;
+            console.log('new-repiticket: '+repoTicket);
+            let url = repoDomain + '/components/search?&applyDirectories=true&reurl=WINDOW&ticket=' + repoTicket;
+            window.win = window.open(url);
+        });
     }
 
     render() {

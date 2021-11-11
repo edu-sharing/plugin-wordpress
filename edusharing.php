@@ -3,7 +3,7 @@
 /**
  * Plugin Name: Edusharing
  * Description: Adds a Edusharing-Block to the Gutenberg-Editor
- * Version:     1.0
+ * Version:     1.1
  * Author:      metaVentis GmbH
  * Author URI:  http://metaventis.com
  * Text Domain: edusharing
@@ -60,14 +60,12 @@ function edusharing_load_plugin_textdomain() {
 }
 add_action( 'plugins_loaded', 'edusharing_load_plugin_textdomain' );
 
-function es_set_script_translations()
-{
+function es_set_script_translations() {
     wp_set_script_translations( 'es-edusharing-block', 'edusharing', plugin_dir_path( __FILE__ ) . 'languages' );
 }
 add_action('init', 'es_set_script_translations');
 
-function es_block_styles_enqueue()
-{
+function es_block_styles_enqueue() {
     wp_enqueue_style(
         'es-block-styles-example-style', // Handle.
         plugins_url('/css/style.css', __FILE__), // style.css: This file styles the block.
@@ -84,9 +82,6 @@ add_action('admin_enqueue_scripts', 'es_admin_style');
 
 // register custom meta tag field
 function es_register_meta() {
-    global $post_ID;
-    global $postTitle;
-
     register_meta( 'post', 'es_repo_domain', array(
         'show_in_rest' => true,
         'single' => true,
@@ -102,15 +97,14 @@ function es_register_meta() {
         'single' => true,
         'type' => 'string',
     ) );
-
-    $post_ID = get_the_ID();
-    $postTitle = get_the_title();
-
-    update_post_meta( $post_ID, 'es_repo_domain', get_option('es_repo_url') );
-    update_post_meta( $post_ID, 'es_repo_ticket', get_repo_ticket() );
-    update_post_meta( $post_ID, 'es_plugin_url', plugins_url() );
 }
 add_action( 'rest_api_init', 'es_register_meta' );
+
+function fill_post_meta($post_ID, $post) {
+    update_post_meta( $post_ID, 'es_repo_domain', get_option('es_repo_url') );
+    update_post_meta( $post_ID, 'es_plugin_url', plugins_url() );
+}
+add_action( 'wp_insert_post', 'fill_post_meta', 10, 3 );
 
 //render frontend
 function es_render_callback($attributes) {
