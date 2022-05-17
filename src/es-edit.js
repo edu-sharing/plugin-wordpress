@@ -206,7 +206,7 @@ class esEdit extends Component {
                 '?post_id=' + post_id,
         }).then(data => {
             repoTicket = data;
-            console.log('new-repiticket: '+repoTicket);
+            console.log('new-repoticket: '+repoTicket);
             let url = repoDomain + '/components/search?&applyDirectories=true&reurl=WINDOW&ticket=' + repoTicket;
             window.win = window.open(url);
         });

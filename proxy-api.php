@@ -87,7 +87,7 @@ class filter_edusharing_edurender {
         /*
          * replaces {{{LMS_INLINE_HELPER_SCRIPT}}}
          */
-        $html = str_replace('href="{{{LMS_INLINE_HELPER_SCRIPT}}}&closeOnBack=true','href="" onclick="inlineHelper'.$resid.'();return false;"', $html);
+        $html = str_replace('href="{{{LMS_INLINE_HELPER_SCRIPT}}}','href="" onclick="inlineHelper'.$resid.'();return false;"', $html);
         $html = str_replace("{{{TICKET}}}", $ticket, $html);
 
         $html = preg_replace("/<es:title[^>]*>.*<\/es:title>/Uims", $title, $html);
@@ -141,7 +141,7 @@ function edusharing_inlineHelper(WP_REST_Request $request) {
 
     $ts = $timestamp = round(microtime(true) * 1000);
     $redirecturl .= '&ts=' . $ts;
-    $data = get_option('es_appID') . $ts . edusharing_get_object_id_from_url(get_param('objectURL'));
+    $data = get_option('es_appID') . $ts . edusharing_get_object_id_from_url($request->get_param('objectURL'));
     $redirecturl .= '&sig=' . urlencode(edusharing_get_signature($data));
     $redirecturl .= '&signed=' . urlencode($data);
     $redirecturl .= '&closeOnBack=true';

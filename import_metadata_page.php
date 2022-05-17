@@ -45,7 +45,11 @@ function es_import_metadata_page() {
     }
 
     if (isset($_POST['mdataurl'])) {
-        edusharing_import_metadata(esc_url($_POST['mdataurl']));
+        if (strpos($_POST['mdataurl'], '&external=true') === false){
+            edusharing_import_metadata(esc_url($_POST['mdataurl'].'&external=true'));
+        }else{
+            edusharing_import_metadata(esc_url($_POST['mdataurl']));
+        }
         echo getRepoForm();
         exit();
     }
@@ -130,7 +134,7 @@ function get_form() {
                 <div class="edu_example">
                     <p>(Example: <a href="javascript:void();"
                                    onclick="document.forms[0].mdataurl.value=\'http://your-server-name/edu-sharing/metadata?format=lms\'">
-                                   http://your-server-name/edu-sharing/metadata?format=lms</a>)
+                                   http://your-server-name/edu-sharing/metadata?format=lms&external=true</a>)
                    </p>
                 </div>
             </div>
