@@ -8,6 +8,8 @@
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+require_once(dirname(__FILE__).'/lib/cclib.php');
+require_once(dirname(__FILE__) . '/classes/class_mod_edusharing_service.php');
 
 
 function es_import_metadata_menu() {
@@ -46,9 +48,9 @@ function es_import_metadata_page() {
 
     if (isset($_POST['mdataurl'])) {
         if (strpos($_POST['mdataurl'], '&external=true') === false){
-            edusharing_import_metadata(esc_url($_POST['mdataurl'].'&external=true'));
+            edusharing_import_metadata($_POST['mdataurl'].'&external=true');
         }else{
-            edusharing_import_metadata(esc_url($_POST['mdataurl']));
+            edusharing_import_metadata($_POST['mdataurl']);
         }
         echo getRepoForm();
         exit();

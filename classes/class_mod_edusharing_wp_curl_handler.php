@@ -29,7 +29,7 @@ class mod_edusharing_wp_curl_handler extends CurlHandler
                 }
             }
             if ($key === 'CURLOPT_HTTPHEADER') {
-                $wpOptions['headers'] = $value;
+                $wpOptions['headers'] = $this->map_headers($value);
             } else if ($key === 'CURLOPT_POSTFIELDS') {
                 $wpOptions['body'] = $value;
             } else if ($key === 'CURLOPT_POST' && $value === 1) {
@@ -40,5 +40,14 @@ class mod_edusharing_wp_curl_handler extends CurlHandler
         }
         $wpOptions['method'] = strtoupper($this->method);
         return $wpOptions;
+    }
+
+    private function map_headers(array $eduHeaders): array {
+        $wpHeaders = [];
+        foreach ($eduHeaders as $eduHeader) {
+            [$name, $value] = explode(': ', $eduHeader);
+            $wpHeaders[$name] = $value;
+        }
+        return $wpHeaders;
     }
 }

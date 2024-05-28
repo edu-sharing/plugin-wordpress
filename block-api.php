@@ -1,7 +1,7 @@
 <?php
 
-require_once(plugin_dir_path(__FILE__) . '/classes/class_mod_edusharing_service.php');
-
+require_once(plugin_dir_path(__FILE__) . 'classes/class_mod_edusharing_service.php');
+require_once(plugin_dir_path(__FILE__) . 'classes/class_mod_edusharing_utility_functions.php');
 
 add_action('rest_api_init', function () {
     register_rest_route( 'edusharing/v1', 'setUsage/',array(
@@ -14,17 +14,26 @@ add_action('rest_api_init', function () {
     ));
 });
 function setUsage(WP_REST_Request $request) {
+    error_log("SETUSAGECALLED");
     $post_ID = $request->get_param( 'post_id' );
-    $postTitle = $request->get_param( 'post_title' );
     $objectUrl = $request->get_param( 'objectUrl' );
     $objectVersion = $request->get_param( 'objectVersion' );
     $resourceId = $request->get_param( 'resourceId' );
 
-    $id = edusharing_add_instance($objectVersion, $objectUrl, $post_ID, $postTitle, $resourceId);
-    if ( ! $id ) {
-        throw new Exception('Error: set_usage');
+    $eduService = new class_mod_edusharing_service();
+    $utils = new mod_edusharing_utility_functions();
+    try {
+        $eduService->create_usage(
+            containerId: $post_ID,
+            resourceId: $resourceId,
+            nodeId: $utils->get_object_id_from_url($objectUrl),
+            nodeVersion: $objectVersion
+        );
+    } catch (Exception $exception) {
+        error_log($exception->getMessage());
     }
-    return 'Usage set for resourceId: '.$resourceId;
+
+    return 'test';
 }
 
 add_action('rest_api_init', function () {

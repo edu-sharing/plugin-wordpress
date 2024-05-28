@@ -22,7 +22,7 @@ class mod_edusharing_utility_functions
             return $user->user_login;
         }
         if ($eduauthkey == 'idnumber') {
-            return $user->ID;
+            return (string)$user->ID;
         }
         if ($eduauthkey == 'email') {
             return $user->user_email;

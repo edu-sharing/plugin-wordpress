@@ -7,7 +7,6 @@
  * @copyright  metaVentis GmbH — http://metaventis.com
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-require_once(dirname(__FILE__).'/../sigSoapClient.php');
 
 /**
  * Get the parameter for authentication
@@ -189,84 +188,6 @@ function edusharing_get_signature($data) {
 }
 
 /**
- * Given an object containing all the necessary data,
- * (defined by the form in mod_form.php) this function
- * will create a new instance and return the id number
- * of the new instance.
- *
- * @param stdClass $edusharing An object from the form in mod_form.php
- * @return int The id of the newly inserted edusharing record
- */
-function edusharing_add_instance($objectVersion, $objectUrl, $post_ID, $postTitle, $resourceId) {
-
-    $edusharing = new stdClass;
-    $edusharing->timecreated = time();
-    $edusharing->timemodified = time();
-    $edusharing->object_version = $objectVersion;
-    $edusharing->object_url = $objectUrl;
-    $edusharing->course = $post_ID; //
-    $edusharing->postTitle = $postTitle;
-    $edusharing->id = $resourceId;
-
-    if(!$resourceId){
-        $resourceId = $post_ID;
-        error_log("wp_edusharing: add_instance no resourceId");
-    }
-
-    $user = wp_get_current_user();
-
-    $edusharing->user = $user->user_login;
-    $edusharing->userMail = $user->user_email;
-
-        if (isset($edusharing->object_version)) {
-            if ($edusharing->object_version == 1) {
-                $updateversion = true;
-                $edusharing->object_version = '';
-            } else {
-                $edusharing->object_version = 0;
-            }
-        } else {
-            if (isset($edusharing->window_versionshow) && $edusharing->window_versionshow == 'current') {
-                $edusharing->object_version = $edusharing->window_version;
-            } else {
-                $edusharing->object_version = 0;
-            }
-        }
-
-    $id = $resourceId;
-    $soapclientparams = array();
-    $client = new mod_edusharing_sig_soap_client(get_option('es_repo_usagewebservice_wsdl'), $soapclientparams);
-    $xml = edusharing_get_usage_xml($edusharing);
-
-    try {
-        $params = array(
-            "eduRef"  => $edusharing->object_url,
-            "user"  => edusharing_get_auth_key(),
-            "lmsId"  => get_option('es_appID'),
-            "courseId"  => $post_ID,
-            "userMail"  => $edusharing->userMail,
-            "fromUsed"  => '2002-05-30T09:00:00',
-            "toUsed"  => '2222-05-30T09:00:00',
-            "distinctPersons"  => '0',
-            "version"  => $edusharing->object_version,
-            "resourceId"  => $resourceId,
-            "xmlParams"  => $xml,
-        );
-        $setusage = $client->setUsage($params);
-        if (isset($updateversion) && $updateversion === true) {
-            $edusharing->object_version = $setusage->setUsageReturn->usageVersion;
-            $edusharing->id = $id;
-        }
-
-    } catch (Exception $e) {
-        error_log(print_r($e, true));
-        trigger_error($e->getMessage());
-        return false;
-    }
-    return $id;
-}
-
-/**
  * Get additional usage information
  *
  * @param stdClass $edusharing
@@ -321,6 +242,8 @@ function edusharing_get_redirect_url($objectUrl, $displaymode, $postID, $objectV
 }
 
 function edusharing_import_metadata($metadataurl){
+    error_log("metadataurl");
+    error_log($metadataurl);
     try {
 
         $xml = new DOMDocument();
@@ -338,13 +261,21 @@ function edusharing_import_metadata($metadataurl){
         $xml->preserveWhiteSpace = false;
         $xml->formatOutput = true;
         $entrys = $xml->getElementsByTagName('entry');
+        error_log("start foreach");
         foreach ($entrys as $entry) {
             $optionKey = 'es_repo_' . $entry->getAttribute('key');
+            error_log($optionKey);
             if (get_option($optionKey) === false) {
+                error_log("invalid option key");
+
                 // Not defined as an option; we don't need this value.
                 continue;
             }
             if ($entry->getAttribute('key') == 'usagewebservice_wsdl'){
+                error_log("set repo url:");
+                error_log($entry->getAttribute('key'));
+
+
                 update_option('es_repo_url', substr_replace($entry->nodeValue,'', -20));
             }
             update_option($optionKey, $entry->nodeValue);
