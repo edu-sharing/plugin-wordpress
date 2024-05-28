@@ -17,12 +17,12 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-require_once(dirname(__FILE__).'/lib/cclib.php');
 require_once(dirname(__FILE__).'/lib/RenderParameter.php');
 require_once(dirname(__FILE__).'/optionsPage.php');
 require_once(dirname(__FILE__).'/import_metadata_page.php');
 require_once(dirname(__FILE__).'/proxy-api.php');
 require_once(dirname(__FILE__).'/block-api.php');
+require_once(plugin_dir_path(__FILE__) . '/classes/class_mod_edusharing_service.php');
 
 $post_ID = Null;
 $postTitle = Null;
@@ -127,8 +127,14 @@ function es_render_callback($attributes) {
 
         // Ensure that user exists in repository.
         if (is_user_logged_in()) {
-            $ccauth = new mod_edusharing_web_service_factory();
-            $ticket = $ccauth->edusharing_authentication_get_ticket();
+            try {
+                $eduService = new class_mod_edusharing_service();
+                $ticket = $eduService->get_ticket();
+            } catch (Exception $exception) {
+                error_log($exception->getMessage());
+                return false;
+            }
+
         }
 
         $url = edusharing_get_redirect_url($objectUrl, $displayMode, $post_ID, $objectVersion, $resourceId);
@@ -174,12 +180,17 @@ function delete_usage_on_post_delete($postid){
             if ('es/edusharing-block' === $block['blockName']) {
                 $objectUrl = $block['attrs']['objectUrl'];
                 $resourceId = $block['attrs']['resourceId'];
-                edusharing_delete_instance($objectUrl, $postid, $resourceId);
+                $eduService = new class_mod_edusharing_service();
+                try {
+                    $eduService->delete_instance($objectUrl, (string)$postid, (string)$resourceId);
+                } catch (Exception $exception) {
+                    error_log($exception->getMessage());
+                }
             }
         }
     }
-    return;
 }
+
 add_action('before_delete_post', 'delete_usage_on_post_delete');
 
 // output for edu-sharing metadata

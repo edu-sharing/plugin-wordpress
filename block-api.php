@@ -1,5 +1,8 @@
 <?php
 
+require_once(plugin_dir_path(__FILE__) . '/classes/class_mod_edusharing_service.php');
+
+
 add_action('rest_api_init', function () {
     register_rest_route( 'edusharing/v1', 'setUsage/',array(
         'methods'  => 'GET',
@@ -39,7 +42,12 @@ function deleteUsage(WP_REST_Request $request) {
     $objectUrl = $request->get_param( 'objectUrl' );
     $resourceId = $request->get_param( 'resourceId' );
 
-    edusharing_delete_instance($objectUrl, $post_ID, $resourceId);
+    $eduService = new class_mod_edusharing_service();
+    try {
+        $eduService->delete_instance($objectUrl, $post_ID, $resourceId);
+    } catch (Exception $exception) {
+        return 'Usage could not be deleted for resourceId: '. $resourceId . '. Error: ' . $exception->getMessage();
+    }
     return 'Usage deleted for resourceId: '.$resourceId;
 }
 
@@ -55,8 +63,13 @@ add_action('rest_api_init', function () {
 });
 function getTicket(WP_REST_Request $request) {
     $post_ID = $request->get_param( 'post_id' );
-    $repoTicket = get_repo_ticket();
-
+    $eduService = new class_mod_edusharing_service();
+    try {
+        $repoTicket = $eduService->get_ticket();
+    } catch (Exception $exception) {
+        error_log('Could not fetch ES Ticket: ' . $exception->getMessage());
+        return '';
+    }
     update_post_meta( $post_ID, 'es_repo_ticket', $repoTicket );
     return $repoTicket;
 }

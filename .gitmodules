@@ -1,0 +1,3 @@
+[submodule "apiClient"]
+	path = apiClient
+	url = https://github.com/edu-sharing/php-auth-plugin.git

@@ -8,6 +8,8 @@
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+require_once(plugin_dir_path(__FILE__) . '/classes/class_mod_edusharing_service.php');
+
 add_action('rest_api_init', function () {
     register_rest_route( 'edusharing/v1', 'proxy/',array(
         'methods'  => 'GET',
@@ -145,8 +147,8 @@ function edusharing_inlineHelper(WP_REST_Request $request) {
     $redirecturl .= '&sig=' . urlencode(edusharing_get_signature($data));
     $redirecturl .= '&signed=' . urlencode($data);
     $redirecturl .= '&closeOnBack=true';
-    $cclib = new mod_edusharing_web_service_factory();
-    $redirecturl .= '&ticket=' . urlencode(base64_encode(edusharing_encrypt_with_repo_public($cclib -> edusharing_authentication_get_ticket())));
+    $eduService = new class_mod_edusharing_service();
+    $redirecturl .= '&ticket=' . urlencode(base64_encode(edusharing_encrypt_with_repo_public($eduService->get_ticket())));
 
     if($childobject_id){
         $redirecturl .= '&childobject_id=' . $childobject_id;

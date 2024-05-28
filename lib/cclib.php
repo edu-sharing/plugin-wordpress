@@ -10,100 +10,6 @@
 require_once(dirname(__FILE__).'/../sigSoapClient.php');
 
 /**
- * Handle some webservice functions
- *
- * @copyright  metaVentis GmbH — http://metaventis.com
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- */
-class mod_edusharing_web_service_factory {
-
-    /**
-     * The url to authentication-service's WSDL.
-     *
-     * @var string
-     */
-    private $authenticationservicewsdl = '';
-
-    /**
-     * Get repository properties and set auth service url
-     *
-     * @throws Exception
-     */
-    public function __construct() {
-        $this->authenticationservicewsdl = get_option('es_repo_authenticationwebservice_wsdl');
-        if ( empty($this->authenticationservicewsdl) ) {
-            echo "FAILURE: construct ";
-    }
-    }
-
-    /**
-     * Get repository ticket
-     * Check existing ticket vor validity
-     * Request a new one if existing ticket is invalid
-     * @param string $context
-     */
-    public function edusharing_authentication_get_ticket() {
-
-        //$USER = wp_get_current_user();
-        global $USER;
-
-        if(!isset($USER->edusharing_userticket)){
-            $USER = new stdClass();
-        }
-
-        // Ticket available
-        if (isset($USER->edusharing_userticket)) {
-
-            // Ticket is younger than 10s, we must not check.
-            if (isset($USER->edusharing_userticketvalidationts) && time() - $USER->edusharing_userticketvalidationts < 10) {
-                return $USER->edusharing_userticket;
-            }
-            try {
-                $eduservice = new mod_edusharing_sig_soap_client($this->authenticationservicewsdl, array());
-            } catch (Exception $e) {
-                error_log( "wp_edusharing: FAILURE: soap_client " . $e->getMessage());
-                trigger_error($e->getMessage());
-            }
-
-            try {
-                // Ticket is older than 10s.
-                $params = array(
-                    "username"  => edusharing_get_auth_key(),
-                    "ticket"  => $USER->edusharing_userticket
-                );
-
-                $alfreturn = $eduservice->checkTicket($params);
-
-                if ($alfreturn->checkTicketReturn) {
-                    $USER->edusharing_userticketvalidationts = time();
-                    return $USER->edusharing_userticket;
-                }
-            } catch (Exception $e) {
-                error_log( "wp_edusharing: FAILURE: ticket_available " . $e->getMessage());
-                trigger_error($e->getMessage());
-            }
-
-        }
-
-        // No or invalid ticket available - request new ticket.
-        $paramstrusted = array("applicationId"  => get_option('es_appID'),
-                                "ticket"  => session_id(), "ssoData"  => edusharing_get_auth_data());
-        try {
-            $client = new mod_edusharing_sig_soap_client($this->authenticationservicewsdl);
-            $return = $client->authenticateByTrustedApp($paramstrusted);
-            $ticket = $return->authenticateByTrustedAppReturn->ticket;
-            $USER->edusharing_userticket = $ticket;
-            $USER->edusharing_userticketvalidationts = time();
-            return $ticket;
-        } catch (Exception $e) {
-            error_log( "FAILURE: new_ticket: " . $e->getMessage());
-            trigger_error($e->getMessage());
-        }
-        return false;
-    }
-}
-
-/**
  * Get the parameter for authentication
  * @return string
  */
@@ -298,7 +204,7 @@ function edusharing_add_instance($objectVersion, $objectUrl, $post_ID, $postTitl
     $edusharing->timemodified = time();
     $edusharing->object_version = $objectVersion;
     $edusharing->object_url = $objectUrl;
-    $edusharing->course = $post_ID;
+    $edusharing->course = $post_ID; //
     $edusharing->postTitle = $postTitle;
     $edusharing->id = $resourceId;
 
@@ -361,40 +267,6 @@ function edusharing_add_instance($objectVersion, $objectUrl, $post_ID, $postTitl
 }
 
 /**
- * Given an ID of an instance of this module,
- * this function will permanently delete the instance
- * and any data that depends on it.
- *
- * @param int $id Id of the module instance
- * @return boolean Success/Failure
- */
-function edusharing_delete_instance($objectUrl, $post_ID, $resourceId) {
-    try {
-        if(!$resourceId){
-            $resourceId = $post_ID;
-            error_log( "wp-edusharing: delete_instance no resourceId: ".$resourceId);
-        }
-        $connectionurl = get_option('es_repo_usagewebservice_wsdl');
-        if ( ! $connectionurl ) {
-            throw new Exception('error_missing_usagewsdl');
-        }
-        $ccwsusage = new mod_edusharing_sig_soap_client($connectionurl, array());
-        $params = array(
-            'eduRef'  => $objectUrl,
-            'user'  => edusharing_get_auth_key(),
-            'lmsId'  => get_option('es_appID'),
-            'courseId'  => $post_ID,
-            'resourceId'  => $resourceId
-        );
-        $ccwsusage->deleteUsage($params);
-
-    } catch (Exception $exception) {
-        trigger_error($exception->getMessage(), E_USER_WARNING);
-    }
-    return true;
-}
-
-/**
  * Get additional usage information
  *
  * @param stdClass $edusharing
@@ -412,18 +284,6 @@ function edusharing_get_usage_xml($edusharing) {
     $myxml  = new mod_edusharing_render_parameter();
     $xml = $myxml->edusharing_get_xml($data4xml);
     return $xml;
-}
-
-function get_repo_ticket(){
-    // Authenticate to assure requesting user exists in home-repository.
-    try {
-        $servicefactory = new mod_edusharing_web_service_factory();
-        $ticket = $servicefactory->edusharing_authentication_get_ticket();
-    } catch (Exception $exception) {
-        trigger_error($exception->getMessage(), E_USER_WARNING);
-        return false;
-    }
-    return $ticket;
 }
 
 /**
@@ -524,8 +384,7 @@ function createXmlMetadata(){
 }
 
 function createApiBody($data, $delimiter){
-    $body = '';
-    $body .= '--' . $delimiter. "\r\n";
+    $body = '--' . $delimiter . "\r\n";
     $body .= 'Content-Disposition: form-data; name="' . 'xml' . '"';
     $body .= '; filename="metadata.xml"' . "\r\n";
     $body .= 'Content-Type: text/xml' ."\r\n\r\n";
