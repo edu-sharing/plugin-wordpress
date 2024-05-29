@@ -113,10 +113,13 @@ function previewImg(WP_REST_Request $request) {
     $url .= '&courseId=' . $post_id;
     $url .= '&repoId=' . edusharing_get_repository_id_from_url($objectUrl);
     $url .= '&proxyRepId=' . $repoID;
-    $url .= '&nodeId=' . edusharing_get_object_id_from_url($objectUrl);
+    $utils = new mod_edusharing_utility_functions();
+    $objectId = $utils->get_object_id_from_url($objectUrl);
+    $url .= '&nodeId=' . $objectId;
     $url .= '&resourceId=' . $resourceId;
     $url .= '&version=' . $objectVersion;
-    $sigdata = get_option('es_appID') . $time . edusharing_get_object_id_from_url($objectUrl);
+
+    $sigdata = get_option('es_appID') . $time . $objectId;
     $sig = urlencode(edusharing_get_signature($sigdata));
     $url .= '&sig=' . $sig;
     $url .= '&signed=' . $sigdata;

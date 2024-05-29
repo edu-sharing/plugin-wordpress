@@ -88,16 +88,15 @@ class class_mod_edusharing_service
         $usageData->containerId = $containerId;
         $usageData->resourceId  = $resourceId;
         $usageData->usageId     = $this->get_usage_id($usageData);
-        $this->delete_usage($usageData);
+        $this->delete_usage(usageID: $usageData->usageId, nodeId: $usageData->nodeId);
     }
 
     /**
      * @throws Exception
      */
-    public function delete_usage(stdClass $usagedata): void {
-        !isset($usagedata->usageId) && throw new Exception('No usage id provided, deletion cannot be performed');
+    public function delete_usage(string $usageID, string $nodeId): void {
         try {
-            $this->nodehelper->deleteUsage($usagedata->nodeId, $usagedata->usageId);
+            $this->nodehelper->deleteUsage($nodeId, $usageID);
         } catch (UsageDeletedException $usagedeletedexception) {
             error_log('Error deleting usage: ' . $usagedeletedexception->getMessage());
         }

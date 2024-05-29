@@ -8,40 +8,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-/**
- * Get the parameter for authentication
- * @return string
- */
-function edusharing_get_auth_key() {
-
-    global $SESSION;
-
-    $user = wp_get_current_user();
-
-    // Set by external sso script.
-    if (isset($SESSION -> edusharing_sso) && !empty($SESSION -> edusharing_sso)) {
-        $eduauthparamnameuserid = $user->ID;
-        return $SESSION -> edusharing_sso[$eduauthparamnameuserid];
-    }
-
-    if (!empty(get_option('es_guest_option')) || empty($user->ID)) {
-        return get_option('es_guest_id', 'esguest');
-    }
-
-    $eduauthkey = get_option('es_auth_key');
-    if ($eduauthkey == 'id') {
-        return $user->user_login;
-    }
-    if ($eduauthkey == 'idnumber') {
-        return $user->ID;
-    }
-    if ($eduauthkey == 'email') {
-        return $user->user_email;
-    }
-
-    return $user->user_login;
-}
-
+require_once(plugin_dir_path(__FILE__) . 'classes/class_mod_edusharing_utility_functions.php');
 
 /**
  * Return data for authByTrustedApp
@@ -106,8 +73,9 @@ function edusharing_get_auth_data() {
                 array('key'  => 'affiliationname', 'value' => $eduauthaffiliationname)
             );
         } else {
+            $utils = new mod_edusharing_utility_functions();
             $authparams = array(
-                array('key'  => $eduauthparamnameuserid, 'value'  => edusharing_get_auth_key()),
+                array('key'  => $eduauthparamnameuserid, 'value'  => $utils->get_auth_key()),
                 array('key'  => $eduauthparamnamelastname, 'value'  => $user_lastname),
                 array('key'  => $eduauthparamnamefirstname, 'value'  => $user->user_firstname),
                 array('key'  => $eduauthparamnameemail, 'value'  => $user->user_email),
@@ -134,24 +102,6 @@ function edusharing_get_repository_id_from_url($objecturl) {
     }
 
     return $repid;
-}
-
-/**
- * Get the object-id from object-url.
- * E.g. "abc-123-xyz-456789" for "ccrep://homeRepository/abc-123-xyz-456789"
- *
- * @param string $objecturl
- * @throws Exception
- * @return string
- */
-function edusharing_get_object_id_from_url($objecturl) {
-    $objectid = parse_url($objecturl, PHP_URL_PATH);
-    if ( ! $objectid ) {
-        trigger_error(('Error: get_object_id_from_url'), E_USER_WARNING);
-        return false;
-    }
-    $objectid = str_replace('/', '', $objectid);
-    return $objectid;
 }
 
 /**
@@ -229,21 +179,20 @@ function edusharing_get_redirect_url($objectUrl, $displaymode, $postID, $objectV
     $repid = edusharing_get_repository_id_from_url($objectUrl);
     $url .= '&rep_id='.urlencode($repid);
     $url .= '&objectUrl='.urlencode($objectUrl);
-    $url .= '&obj_id='.urlencode(edusharing_get_object_id_from_url($objectUrl));
+    $utils = new mod_edusharing_utility_functions();
+    $url .= '&obj_id='.urlencode($utils->get_object_id_from_url($objectUrl));
     $url .= '&resource_id='.urlencode($resourceId);
     $url .= '&course_id='.urlencode($postID);
     $url .= '&display='.urlencode($displaymode);
     $url .= '&version=' . urlencode($objectVersion);
     $url .= '&locale=' . urlencode(substr(get_locale(), 0, 2)); //repository
     $url .= '&language=' . urlencode(substr(get_locale(), 0, 2)); //rendering service
-    $url .= '&u='. rawurlencode(base64_encode(edusharing_encrypt_with_repo_public(edusharing_get_auth_key())));
+    $url .= '&u='. rawurlencode(base64_encode(edusharing_encrypt_with_repo_public($utils->get_auth_key())));
 
     return $url;
 }
 
 function edusharing_import_metadata($metadataurl){
-    error_log("metadataurl");
-    error_log($metadataurl);
     try {
 
         $xml = new DOMDocument();
@@ -261,21 +210,13 @@ function edusharing_import_metadata($metadataurl){
         $xml->preserveWhiteSpace = false;
         $xml->formatOutput = true;
         $entrys = $xml->getElementsByTagName('entry');
-        error_log("start foreach");
         foreach ($entrys as $entry) {
             $optionKey = 'es_repo_' . $entry->getAttribute('key');
-            error_log($optionKey);
             if (get_option($optionKey) === false) {
-                error_log("invalid option key");
-
                 // Not defined as an option; we don't need this value.
                 continue;
             }
             if ($entry->getAttribute('key') == 'usagewebservice_wsdl'){
-                error_log("set repo url:");
-                error_log($entry->getAttribute('key'));
-
-
                 update_option('es_repo_url', substr_replace($entry->nodeValue,'', -20));
             }
             update_option($optionKey, $entry->nodeValue);

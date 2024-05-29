@@ -8,7 +8,9 @@
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-require_once(plugin_dir_path(__FILE__) . '/classes/class_mod_edusharing_service.php');
+require_once(plugin_dir_path(__FILE__) . 'classes/class_mod_edusharing_service.php');
+require_once(plugin_dir_path(__FILE__) . 'classes/class_mod_edusharing_utility_functions.php');
+
 
 add_action('rest_api_init', function () {
     register_rest_route( 'edusharing/v1', 'proxy/',array(
@@ -137,13 +139,14 @@ function edusharing_inlineHelper(WP_REST_Request $request) {
         $request->get_param( 'objectURL' ),
         'window',
         $request->get_param('postID'),
-        $request->get_param('objectVersion'),
+        $request->get_param('objectVersNion'),
         $request->get_param('resId')
     );
 
     $ts = $timestamp = round(microtime(true) * 1000);
     $redirecturl .= '&ts=' . $ts;
-    $data = get_option('es_appID') . $ts . edusharing_get_object_id_from_url($request->get_param('objectURL'));
+    $utils = new mod_edusharing_utility_functions();
+    $data = get_option('es_appID') . $ts . $utils->get_object_id_from_url($request->get_param('objectURL'));
     $redirecturl .= '&sig=' . urlencode(edusharing_get_signature($data));
     $redirecturl .= '&signed=' . urlencode($data);
     $redirecturl .= '&closeOnBack=true';
