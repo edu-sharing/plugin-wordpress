@@ -1,3 +1,6 @@
+.es-settings input[type=text] {
+    width: 100%;
+}
 .es-settings h1 img{
     margin-right: 10px;
 }

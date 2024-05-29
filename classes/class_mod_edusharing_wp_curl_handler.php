@@ -8,10 +8,12 @@ class mod_edusharing_wp_curl_handler extends CurlHandler
     public function handleCurlRequest(string $url, array $curlOptions): CurlResult {
         $wpHttp = _wp_http_get_object();
         $result = $wpHttp->request($url, $this->getWpOptions($curlOptions));
+        $info =  is_array($result) ? $result['response'] : $result->get_error_message();
+        $info['http_code'] = $info['code'];
         return new CurlResult(
             content: is_array($result) ? $result['body'] : "",
             error  : is_array($result) ? 0 : $result->get_error_code(),
-            info   : is_array($result) ? $result['response'] : $result->get_error_message()
+            info   : $info
         );
     }
 

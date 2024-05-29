@@ -249,7 +249,7 @@ function createXmlMetadata(){
     $entry->addAttribute('key', 'hasTeachingPermission');
     $entry = $xml->addChild('entry', get_option('es_publicKey'));
     $entry->addAttribute('key', 'public_key');
-    $entry = $xml->addChild('entry', 'EDU_AUTH_AFFILIATION_NAME');
+    $entry = $xml->addChild('entry', get_bloginfo('name'));
     $entry->addAttribute('key', 'appcaption');
 
     return html_entity_decode($xml->asXML());

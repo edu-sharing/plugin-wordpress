@@ -77,6 +77,7 @@ function getTicket(WP_REST_Request $request) {
         $repoTicket = $eduService->get_ticket();
     } catch (Exception $exception) {
         error_log('Could not fetch ES Ticket: ' . $exception->getMessage());
+        error_log(print_r($exception, true));
         return '';
     }
     update_post_meta( $post_ID, 'es_repo_ticket', $repoTicket );
