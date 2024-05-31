@@ -6,14 +6,17 @@ use EduSharingApiClient\CurlResult;
 class mod_edusharing_wp_curl_handler extends CurlHandler
 {
     public function handleCurlRequest(string $url, array $curlOptions): CurlResult {
+        $this->method = self::METHOD_GET;
         $wpHttp = _wp_http_get_object();
         $result = $wpHttp->request($url, $this->getWpOptions($curlOptions));
-        $info =  is_array($result) ? $result['response'] : $result->get_error_message();
-        $info['http_code'] = $info['code'];
+        $info = is_array($result) ? $result['response'] : $result->get_error_message();
+        if (is_array($info)) {
+            $info['http_code'] = $info['code'];
+        }
         return new CurlResult(
-            content: is_array($result) ? $result['body'] : "",
-            error  : is_array($result) ? 0 : $result->get_error_code(),
-            info   : $info
+            is_array($result) ? $result['body'] : "",
+            is_array($result) ? 0 : (int)$result->get_error_code(),
+            $info
         );
     }
 
@@ -41,6 +44,8 @@ class mod_edusharing_wp_curl_handler extends CurlHandler
             }
         }
         $wpOptions['method'] = strtoupper($this->method);
+        error_log("OPTIONS");
+        error_log(print_r($wpOptions, true));
         return $wpOptions;
     }
 

@@ -8,7 +8,7 @@ class mod_edusharing_utility_functions
         $user = wp_get_current_user();
 
         // Set by external sso script.
-        if (isset($SESSION -> edusharing_sso) && !empty($SESSION -> edusharing_sso)) {
+        if (!empty($SESSION -> edusharing_sso)) {
             $eduauthparamnameuserid = $user->ID;
             return $SESSION -> edusharing_sso[$eduauthparamnameuserid];
         }
@@ -40,5 +40,4 @@ class mod_edusharing_utility_functions
 
         return str_replace('/', '', $objectid);
     }
-
 }

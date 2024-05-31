@@ -9,6 +9,8 @@ use EduSharingApiClient\MissingRightsException;
 use EduSharingApiClient\UrlHandling;
 use EduSharingApiClient\Usage;
 use EduSharingApiClient\UsageDeletedException;
+use EduSharingApiClient\DisplayMode;
+use EduSharingApiClient\NodeDeletedException;
 
 require_once(plugin_dir_path(__FILE__) . '/../eduSharingAutoloader.php');
 require_once(plugin_dir_path(__FILE__) . 'class_mod_edusharing_wp_curl_handler.php');
@@ -41,10 +43,11 @@ class class_mod_edusharing_service
         );
         $baseHelper->registerCurlHandler(new mod_edusharing_wp_curl_handler());
         $this->authhelper = new EduSharingAuthHelper($baseHelper);
+        $nonce = wp_create_nonce( 'wp_rest' );
         $nodeconfig       = new EduSharingNodeHelperConfig(
             new UrlHandling(
                 true,
-                "test"
+                "/wp-json/edusharing/v1/redirect?_wpnonce=" . $nonce
             )
         );
         $this->nodehelper = new EduSharingNodeHelper($baseHelper, $nodeconfig);
@@ -88,7 +91,7 @@ class class_mod_edusharing_service
         $usageData->containerId = $containerId;
         $usageData->resourceId  = $resourceId;
         $usageData->usageId     = $this->get_usage_id($usageData);
-        $this->delete_usage(usageID: $usageData->usageId, nodeId: $usageData->nodeId);
+        $this->delete_usage($usageData->usageId, $usageData->nodeId);
     }
 
     /**
@@ -136,5 +139,30 @@ class class_mod_edusharing_service
             $nodeId,
             $nodeVersion
         );
+    }
+
+    /**
+     * @throws NodeDeletedException
+     * @throws UsageDeletedException
+     * @throws JsonException
+     */
+    public function get_node_by_usage(Usage $usage, array $renderparams): array {
+        return $this->nodehelper->getNodeByUsage(
+            $usage,
+            DisplayMode::INLINE,
+            $renderparams,
+            $this->utils->get_auth_key()
+        );
+    }
+
+    /**
+     * @throws NodeDeletedException
+     * @throws UsageDeletedException
+     * @throws JsonException
+     */
+    public function get_usage_redirect_url(Usage $usage): string {
+        error_log("SANITY");
+        error_log($this->utils->get_auth_key());
+        return $this->nodehelper->getRedirectUrl('content', $usage, $this->utils->get_auth_key());
     }
 }

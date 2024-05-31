@@ -23,14 +23,8 @@
     }();
     jquery.ajaxSetup({cache: false});
 
-    var videoFormat = 'webm';
-    var v = document.createElement('video');
-    if (v.canPlayType && v.canPlayType('video/mp4').replace(/no/, '')) {
-        videoFormat = 'mp4';
-    }
-
     function renderEsObject(esObject, wrapper) {
-        var url = esObject.attr("data-url") + '&videoFormat=' + videoFormat;
+        var url = esObject.attr("data-url");
         let width = 'auto';
         const urlParams = new URLSearchParams(url);
         if(urlParams.get('width')){
@@ -38,7 +32,6 @@
         }
         if (typeof wrapper == 'undefined')
             var wrapper = esObject.parent();
-        //alert(url);
         jquery.get(url, function (data) {
             wrapper.html('').append(data).css({display: 'none', height: 'auto', width: 'auto'}).fadeIn('slow', 'linear');
             if (data.toLowerCase().indexOf('data-view="lock"') >= 0)

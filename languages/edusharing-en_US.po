@@ -1,91 +1,115 @@
-# Copyright (C) 2019 metaVentis GmbH
-# This file is distributed under the same license as the Edusharing plugin.
+# Copyright (C) 2024 metaVentis GmbH
+# This file is distributed under the GNU GPL v3 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Edusharing 1.0\n"
+"Project-Id-Version: Edusharing 1.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/edusharing\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: TEAM NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: en_US\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2019-05-28T09:30:58+02:00\n"
+"POT-Creation-Date: 2024-05-31T13:44:10+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.2.0\n"
+"X-Generator: WP-CLI 2.10.0\n"
 "X-Domain: edusharing\n"
 
 #. Plugin Name of the plugin
+#: edusharing.php
 msgid "Edusharing"
 msgstr "Edusharing"
 
 #. Description of the plugin
+#: edusharing.php
 msgid "Adds a Edusharing-Block"
 msgstr "Adds a Edusharing-Block"
 
 #. Author of the plugin
+#: edusharing.php
 msgid "metaVentis GmbH"
 msgstr "metaVentis GmbH"
 
 #. Author URI of the plugin
+#: edusharing.php
 msgid "http://metaventis.com"
 msgstr "http://metaventis.com"
 
-#: optionsPage.php:73
-#: optionsPage.php:82
+#: optionsPage.php:78
+#: optionsPage.php:83
+#: optionsPage.php:98
 msgid "Edu-Sharing Einstellungen"
 msgstr "Edu-Sharing settings"
 
-#: optionsPage.php:85
+#: optionsPage.php:101
 msgid "Mit Heimat-Repositorium verbinden:"
 msgstr "Connect to home repository"
 
-#: optionsPage.php:86
+#: optionsPage.php:102
 msgid "Dies füllt automatisch viele der Einstellungen aus."
-msgstr "This fills out some of the settings"
+msgstr "This fills out most of the settings"
 
-#: optionsPage.php:88
+#: optionsPage.php:104
 msgid "Repositorium verbinden"
 msgstr "Connect repository"
 
-#: optionsPage.php:93
+#: optionsPage.php:106
+msgid "Anbindung prüfen"
+msgstr "Check connection"
+
+
+#: optionsPage.php:112
 msgid "Plugin Einstellungen"
 msgstr "Plugin properties"
 
-#: optionsPage.php:113
+#: optionsPage.php:136
 msgid "Repository Einstellungen"
 msgstr "Repository properties"
 
-#: optionsPage.php:161
+#: optionsPage.php:152
 msgid "Authentication properties"
 msgstr "Authentication properties"
 
-#: optionsPage.php:197
+#: optionsPage.php:188
 msgid "Gast Einstellungen"
 msgstr "Guest settings"
 
-#: optionsPage.php:200
+#: optionsPage.php:191
 msgid "Gast-Option"
 msgstr "Guest option"
 
-#: build/index.js:705
-#: src/es-edit.js:319
+#: proxy-api.php:74
+msgid "The given object could not be fetched. It might be deleted."
+msgstr "The given object could not be fetched. It might have been deleted."
+
+#: build/index.js:1
+#: src/es-edit.js:233
 msgid "Öffne das Repository um ein Edusharing-Objekt einzufügen"
 msgstr "Open the repository to add a edusharing object"
 
-#: build/index.js:709
-#: build/index.js:782
-#: src/es-edit.js:323
-#: src/es-edit.js:418
+#: build/index.js:1
+#: src/es-edit.js:237
+#: src/es-edit.js:329
+#: src/es-edit.js:368
+#: src/es-edit.js:437
 msgid "Öffne Repository"
 msgstr "Open Repository"
 
-#: build/index.js:723
-#: src/es-edit.js:345
+#: build/index.js:1
+#: src/es-edit.js:259
+#: src/es-edit.js:340
+#: src/es-edit.js:379
 msgid "Edusharing Einstellungen"
 msgstr "Edusharing settings"
 
-#: build/index.js:778
-#: src/es-edit.js:414
+#: build/index.js:1
+#: src/es-edit.js:325
+#: src/es-edit.js:364
+#: src/es-edit.js:433
 msgid "Edusharing-Objekt ändern:"
 msgstr "Change edusharing-object:"
+
+#: build/index.js:1
+#: src/es-edit.js:452
+msgid "Error: No connection to edu-sharing repository."
+msgstr "Error: No connection to edu-sharing repository."

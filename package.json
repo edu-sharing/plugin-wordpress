@@ -1,15 +1,19 @@
 {
   "name": "edusharing",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Edu-Sharing wordpress plugin",
   "main": "block.js",
   "dependencies": {
-    "@wordpress/components": "^13.0.3"
+    "@wordpress/components": "~26.0.6"
   },
   "devDependencies": {
-    "@wordpress/scripts": "15.0.1"
+    "@wordpress/scripts": "~26.19.0"
   },
   "scripts": {
+    "install": "npm i --legacy-peer-deps",
+    "install:wp-cli": "curl -O https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar",
+    "update-i18n:make-pot": "php wp-cli.phar --skip-plugins i18n make-pot . ./languages/edusharing.pot",
+    "update-i18n:po-to-mo": "cd languages && for file in `find . -name \"*.po\"` ; do msgfmt -o ${file/.po/.mo} $file ; done",
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "wp-scripts start",
     "build": "wp-scripts build"
