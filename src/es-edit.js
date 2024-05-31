@@ -117,14 +117,10 @@ class esEdit extends Component {
                 }).then(data => {
                 });
             }
-            let height, width, version;
+            let height, width;
             const url = node.objectUrl;
-            //const version = node.properties['cclom:version'][0];
-            if(!node.properties["ccm:version"]){
-                version = node.properties['cclom:version'][0];
-            }else{
-                version = '0';
-            }
+            const version = node.properties["ccm:version"]?.[0] || node.properties['cclom:version']?.[0] || null;
+
             const repoID = node.parent.repo;
             if(!node.properties["ccm:height"]){
                 height = '';

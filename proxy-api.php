@@ -43,7 +43,7 @@ function edusharing_redirect(WP_REST_Request $request) {
         $request->get_param('usageId')
     );
     try {
-        wp_redirect($service->get_usage_redirect_url($usage));
+        wp_redirect($service->get_usage_redirect_url($usage, $request->get_params()));
         // prevent wp from breaking the redirect process
         exit();
     } catch (Exception $exception) {
@@ -53,9 +53,6 @@ function edusharing_redirect(WP_REST_Request $request) {
 
 function edusharing_proxy(WP_REST_Request $request) {
     $service = new class_mod_edusharing_service();
-    $url = $request->get_param( 'URL' );
-    $parts = parse_url($url);
-    parse_str($parts['query'], $query);
     $usage = new Usage(
         $request->get_param('nodeId'),
         $request->get_param('nodeVersion'),
@@ -63,10 +60,17 @@ function edusharing_proxy(WP_REST_Request $request) {
         $request->get_param('resourceId'),
         ''
     );
+    error_log(print_r($usage, true));
+    error_log(print_r($usage, true));
     $renderparams = [
         'width' => $request->get_param('width'),
-        'height' => $request->get_param('height')
+        'height' => $request->get_param('height'),
+        'maxItems' => $request->get_param('maxItems'),
+        'sortBy' => $request->get_param('sortBy'),
+        'sortAscending' => $request->get_param('sortAscending'),
+        'view' => $request->get_param('view')
     ];
+    error_log(print_r($renderparams, true));
     try {
         $result = $service->get_node_by_usage($usage, $renderparams);
     } catch (Exception $exception) {

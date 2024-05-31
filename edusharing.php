@@ -125,13 +125,6 @@ function es_render_callback($attributes) {
             }
 
         }
-        if ($mediaType == 'saved_search') {
-            // @TODO
-            /*$url .= '&maxItems=' . $attributes['maxItems']
-                . '&sortBy=' . $attributes['sortBy']
-                . '&sortAscending=false'
-                . '&view=list'; // . $attributes['view'];*/
-        }
         $nonce = wp_create_nonce( 'wp_rest' );
         $inline = '<div class="eduContainer" data-type="esObject" data-url="' . get_site_url() .
             '/wp-json/edusharing/v1/proxy/';
@@ -142,7 +135,13 @@ function es_render_callback($attributes) {
         $inline .= '&nodeVersion=' . urlencode($attributes['objectVersion']);
         $inline .= '&resourceId=' . urlencode($attributes['resourceId']);
         $inline .= '&containerId=' . urlencode(get_the_ID());
-
+        // only relevant for saved search
+        if ($mediaType == 'saved_search') {
+            $inline .= '&maxItems=' . urlencode($attributes['maxItems']);
+            $inline .= '&sortBy=' . urlencode($attributes['sortBy']);
+            $inline .= '&sortAscending=' . urlencode('false');
+            $inline .= '&view=' . urlencode($attributes['view']);
+        }
         $inline .= '"><div class="edusharing_spinner_inner"><div class="edusharing_spinner1"></div></div>' .
             '<div class="edusharing_spinner_inner"><div class="edusharing_spinner2"></div></div>'.
             '<div class="edusharing_spinner_inner"><div class="edusharing_spinner3"></div></div>'.
