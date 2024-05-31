@@ -160,9 +160,7 @@ class class_mod_edusharing_service
      * @throws UsageDeletedException
      * @throws JsonException
      */
-    public function get_usage_redirect_url(Usage $usage): string {
-        error_log("SANITY");
-        error_log($this->utils->get_auth_key());
-        return $this->nodehelper->getRedirectUrl('content', $usage, $this->utils->get_auth_key());
+    public function get_usage_redirect_url(Usage $usage, array $params): string {
+        return $this->nodehelper->getRedirectUrl('content', $usage, $params, $this->utils->get_auth_key());
     }
 }
