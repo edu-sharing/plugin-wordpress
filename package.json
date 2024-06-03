@@ -16,8 +16,11 @@
     "update-i18n:po-to-mo": "cd languages && for file in `find . -name \"*.po\"` ; do msgfmt -o ${file/.po/.mo} $file ; done",
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "wp-scripts start",
-    "build": "wp-scripts build"
+    "build": "wp-scripts build",
+    "plugin-zip": "wp-scripts plugin-zip"
   },
+  "files": ["apiClient/src/EduSharing","build","classes","css","img","languages","lib","block-api.php", "edu.js",
+    "edusharing.php","eduSharingAutoloader.php","import_metadata_page.php","optionsPage.php", "proxy-api.php","README.md"],
   "author": "metaventis",
   "license": "ISC"
 }
