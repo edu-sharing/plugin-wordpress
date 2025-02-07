@@ -9,5 +9,6 @@ build_release:
     - git submodule update --init --recursive
     - zip -r plugin-wordpress-${CI_COMMIT_REF_SLUG}.zip . -x ".git/*"
   artifacts:
+    name: plugin-wordpress-${CI_COMMIT_REF_SLUG}.zip
     paths:
       - plugin-wordpress-${CI_COMMIT_REF_SLUG}.zip
