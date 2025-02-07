@@ -11,4 +11,4 @@ build_release:
   artifacts:
     name: plugin-wordpress-${CI_COMMIT_REF_SLUG}.zip
     paths:
-      - /*
+      - /
