@@ -8,9 +8,7 @@ build_release:
     - apk add --no-cache git zip
     - git submodule update --init --recursive
     - rm -rf ".git/*"
-    - mkdir release
-    - mv !(release) release/
   artifacts:
     name: plugin-wordpress-${CI_COMMIT_REF_SLUG}.zip
     paths:
-      - release
+      - "*"
