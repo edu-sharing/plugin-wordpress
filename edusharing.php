@@ -27,8 +27,11 @@ require_once(plugin_dir_path(__FILE__) . '/classes/class_mod_edusharing_service.
 $post_ID = Null;
 $postTitle = Null;
 
-wp_register_script( 'edu', plugins_url('/edu.js', __FILE__), array('jquery'));
-wp_enqueue_script( 'edu' );
+function custom_scripts() {
+    wp_register_script( 'edu', plugins_url('/edu.js', __FILE__), array('jquery'));
+    wp_enqueue_script( 'edu' );
+}
+add_action('wp_enqueue_scripts', 'custom_scripts');
 
 /**
  * Enqueue the block's assets for the editor.
