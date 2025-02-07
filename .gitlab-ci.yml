@@ -6,6 +6,7 @@ build_release:
   stage: build
   script:
     - apk add --no-cache git zip
+    - rm -rf .git/
     - git submodule update --init --recursive
     - zip -r project.zip . -x ".git/*"
   artifacts:
