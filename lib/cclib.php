@@ -9,6 +9,7 @@
  */
 
 require_once(plugin_dir_path(__FILE__) . '/../classes/class_mod_edusharing_utility_functions.php');
+require_once(plugin_dir_path(__FILE__) . '/../classes/class_mod_edusharing_service.php');
 
 
 function edusharing_import_metadata($metadataurl){
@@ -115,11 +116,11 @@ function registerWithRepo($repoUrl, $auth, $data=NULL){
         'httpversion' => '1.0',
         'blocking'    => true,
         'headers'     => array(
-                            'Content-Type' => 'multipart/form-data; boundary=' . $delimiter,
-                            'Content-Length' => strlen($body),
-                            'Accept' => 'application/json',
-                            'Authorization' => 'Basic ' . $auth
-                         ),
+            'Content-Type' => 'multipart/form-data; boundary=' . $delimiter,
+            'Content-Length' => strlen($body),
+            'Accept' => 'application/json',
+            'Authorization' => 'Basic ' . $auth
+        ),
         'cookies'     => array(),
     );
 
@@ -132,4 +133,14 @@ function registerWithRepo($repoUrl, $auth, $data=NULL){
     }
 
     return $answer;
+}
+function get_repo_ticket(){
+    // Authenticate to assure requesting user exists in home-repository.
+    try {
+        $service = new class_mod_edusharing_service();
+        return $service->get_ticket();
+    } catch (Exception $exception) {
+        trigger_error($exception->getMessage(), E_USER_WARNING);
+        return false;
+    }
 }
