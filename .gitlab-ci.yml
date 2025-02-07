@@ -6,7 +6,9 @@ build_release:
   stage: build
   script:
     - apk add --no-cache git zip
-    - git submodule update --init --recursive
+    - git submodule deinit apiClient
+    - git submodule init apiClient
+    - git submodule update apiClient
     - rm -rf ".git/"
   artifacts:
     name: plugin-wordpress-${CI_COMMIT_REF_SLUG}
