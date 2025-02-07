@@ -3,7 +3,6 @@ stages:
   - build
 
 build_project:
-  cache: []
   stage: build
   script:
     - apk add --no-cache git zip
