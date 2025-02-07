@@ -2,7 +2,7 @@ image: alpine:latest
 stages:
   - build
 
-build_project:
+build_release:
   stage: build
   script:
     - apk add --no-cache git zip
