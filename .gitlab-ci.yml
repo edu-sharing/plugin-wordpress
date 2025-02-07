@@ -6,7 +6,7 @@ build_release:
   stage: build
   script:
     - apk add --no-cache git zip
-    - git submodule deinit apiClient
+    - git submodule deinit -f apiClient
     - git submodule init apiClient
     - git submodule update apiClient
     - rm -rf ".git/"
