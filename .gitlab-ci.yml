@@ -1,0 +1,11 @@
+stages:
+  - build
+
+build_project:
+  stage: build
+  script:
+    - git submodule update --init --recursive
+    - zip -r project.zip . -x ".git/*"
+  artifacts:
+    paths:
+      - plugin-wordpress-${CI_COMMIT_REF_NAME}.zip
