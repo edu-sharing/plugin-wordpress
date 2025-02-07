@@ -10,5 +10,3 @@ build_release:
     - rm -rf ".git/*"
   artifacts:
     name: plugin-wordpress-${CI_COMMIT_REF_SLUG}.zip
-    paths:
-      - *
