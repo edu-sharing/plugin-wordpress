@@ -2,10 +2,11 @@
 
 class mod_edusharing_utility_functions
 {
-    public function get_auth_key(): string {
+    public function get_auth_key($user = null): string {
         global $SESSION;
-
-        $user = wp_get_current_user();
+        if($user == null) {
+            $user = wp_get_current_user();
+        }
 
         // Set by external sso script.
         if (!empty($SESSION -> edusharing_sso)) {

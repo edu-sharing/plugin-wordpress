@@ -41,6 +41,7 @@ class class_mod_edusharing_service
             privateKey: get_option('es_privateKey'),
             appId     : get_option('es_appID')
         );
+
         $baseHelper->registerCurlHandler(new mod_edusharing_wp_curl_handler());
         $this->authhelper = new EduSharingAuthHelper($baseHelper);
         $nonce = wp_create_nonce( 'wp_rest' );
@@ -64,20 +65,22 @@ class class_mod_edusharing_service
      * @throws AppAuthException
      * @throws Exception
      */
-    public function get_ticket(): string {
-        global $USER;
-        if (isset($USER->edusharing_userticket)) {
-            if (isset($USER->edusharing_userticketvalidationts) && time() - $USER->edusharing_userticketvalidationts < 10) {
-                return $USER->edusharing_userticket;
+    public function get_ticket($user=null): string {
+        if($user == null) {
+            $user = wp_get_current_user();
+        }
+        if (isset($user->edusharing_userticket)) {
+            if (isset($user->edusharing_userticketvalidationts) && time() - $user->edusharing_userticketvalidationts < 10) {
+                return $user->edusharing_userticket;
             }
-            $ticketinfo = $this->authhelper->getTicketAuthenticationInfo($USER->edusharing_userticket);
+            $ticketinfo = $this->authhelper->getTicketAuthenticationInfo($user->edusharing_userticket);
             if ($ticketinfo['statusCode'] === 'OK') {
-                $USER->edusharing_userticketvalidationts = time();
+                $user->edusharing_userticketvalidationts = time();
 
-                return $USER->edusharing_userticket;
+                return $user->edusharing_userticket;
             }
         }
-        return $this->authhelper->getTicketForUser($this->utils->get_auth_key());
+        return $this->authhelper->getTicketForUser($this->utils->get_auth_key($user));
     }
 
     /**

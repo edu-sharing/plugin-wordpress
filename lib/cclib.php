@@ -134,11 +134,11 @@ function registerWithRepo($repoUrl, $auth, $data=NULL){
 
     return $answer;
 }
-function get_repo_ticket(){
+function get_repo_ticket($user = null){
     // Authenticate to assure requesting user exists in home-repository.
     try {
         $service = new class_mod_edusharing_service();
-        return $service->get_ticket();
+        return $service->get_ticket($user);
     } catch (Exception $exception) {
         trigger_error($exception->getMessage(), E_USER_WARNING);
         return false;
