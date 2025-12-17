@@ -13,29 +13,34 @@ The edu-sharing plugin adds a new block to the Gutenberg-Editor.
 Using the edu-sharing resource allows you to either pick content from the repository or upload it to a folder of the 
 repository.
 
-=== Installation ===
+## Requirements
+This version of the plugin requires wordpress 6.5 or later.
+
+### Installation
 
 After activating the plugin connect it to an edu-sharing repository (settings -> Edusharing).
 Then register your wordpress-site in your edu-sharing repository (admin-tools -> applications).
 
-If this fails, you can manually register it in the repository by registering the url `https://example.com/wp-content/plugins/edusharing/metadata.php`
+f this fails, you can manually register it in the repository by registering the url `https://example.com/wp-content/plugins/edusharing/metadata.php`
+
+Please note that this module requires special wp-json routes and for this, your permalink setting should not be "plain". Please refer to https://stackoverflow.com/questions/67516056/wordpress-rest-api-add-action-rest-api-init-callback-does-not-call-the-cal.
 
 For a full documentation with screenshots of the post installation steps for the edu-sharing plugin visit the [documentation pages](http://docs.edu-sharing.com/confluence/edp/en).
 Note that PHP SOAP extension must be installed on your webserver.
 
-== Frequently Asked Questions ==
+## Frequently Asked Questions
 
 More information can be found on the [homepage](http://www.edu-sharing.com).
 
-== Where can I get the latest release? ==
+## Where can I get the latest release?
 
 You find our latest releases on our [github repository](https://github.com/edu-sharing/plugin-wordpress).
 
-== Contributing ==
+## Contributing
 
 If you plan to contribute on a regular basis, please visit our [community site](http://edu-sharing-network.org/?lang=en).
 
-== License ==
+## License
 
 Code is under the [GNU GENERAL PUBLIC LICENSE v3](./LICENSE).
 

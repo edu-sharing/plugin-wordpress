@@ -17,18 +17,21 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-require_once(dirname(__FILE__).'/lib/cclib.php');
 require_once(dirname(__FILE__).'/lib/RenderParameter.php');
 require_once(dirname(__FILE__).'/optionsPage.php');
 require_once(dirname(__FILE__).'/import_metadata_page.php');
 require_once(dirname(__FILE__).'/proxy-api.php');
 require_once(dirname(__FILE__).'/block-api.php');
+require_once(plugin_dir_path(__FILE__) . '/classes/class_mod_edusharing_service.php');
 
 $post_ID = Null;
 $postTitle = Null;
 
-wp_register_script( 'edu', plugins_url('/edu.js', __FILE__), array('jquery'));
-wp_enqueue_script( 'edu' );
+function custom_scripts() {
+    wp_register_script( 'edu', plugins_url('/edu.js', __FILE__), array('jquery'));
+    wp_enqueue_script( 'edu' );
+}
+add_action('wp_enqueue_scripts', 'custom_scripts');
 
 /**
  * Enqueue the block's assets for the editor.
@@ -109,46 +112,40 @@ add_action( 'wp_insert_post', 'fill_post_meta', 10, 3 );
 //render frontend
 function es_render_callback($attributes) {
     $post_ID = get_the_ID();
-    $nodeID = $attributes['nodeID'];
-    $objectUrl = $attributes['objectUrl'];
-    $objectVersion = $attributes['objectVersion'];
-    $displayMode = 'inline';
-    $objectTitle = $attributes['objectTitle'];
-    $mimeType = $attributes['mimeType'];
     $mediaType = $attributes['mediaType'];
-    $objectHeight = $attributes['objectHeight'];
-    $objectWidth = $attributes['objectWidth'];
-    $objectCaption = $attributes['objectCaption'];
-    $resourceId = $attributes['resourceId'];
     $align = $attributes['align'];
-
     //check for data then generate the inline-html
-    if ($nodeID){
+    if ($attributes['nodeID']){
 
         // Ensure that user exists in repository.
         if (is_user_logged_in()) {
-            $ccauth = new mod_edusharing_web_service_factory();
-            $ticket = $ccauth->edusharing_authentication_get_ticket();
-        }
+            try {
+                $eduService = new class_mod_edusharing_service();
+                $ticket = $eduService->get_ticket();
+            } catch (Exception $exception) {
+                error_log($exception->getMessage());
+                return false;
+            }
 
-        $url = edusharing_get_redirect_url($objectUrl, $displayMode, $post_ID, $objectVersion, $resourceId);
-        $url .=  '&height=' . urlencode($objectHeight) . '&width=' . urlencode($objectWidth);
-        if ($mediaType == 'saved_search') {
-            $url .= '&maxItems=' . $attributes['maxItems']
-                . '&sortBy=' . $attributes['sortBy']
-                . '&sortAscending=false'
-                . '&view=list'; // . $attributes['view'];
         }
-
+        $nonce = wp_create_nonce( 'wp_rest' );
         $inline = '<div class="eduContainer" data-type="esObject" data-url="' . get_site_url() .
-            '/wp-json/edusharing/v1/proxy/?URL=' . urlencode($url) . '&resId=' .
-            $nodeID . '&title=' . urlencode($objectTitle) . '&repoURL=' . urlencode(get_option('es_repo_url')) .
-            '&mimetype=' . urlencode($mimeType) .
-            '&mediatype=' . urlencode($mediaType) .
-            '&caption=' . urlencode($objectCaption) .
-            '&width=' . urlencode($objectWidth) .
-            '&ticket=' . $ticket .
-            '"><div class="edusharing_spinner_inner"><div class="edusharing_spinner1"></div></div>' .
+            '/wp-json/edusharing/v1/proxy/';
+        $inline .= '?_wpnonce=' . $nonce;
+        $inline .= '&width=' . urlencode($attributes['objectWidth']);
+        $inline .= '&height=' . urlencode($attributes['objectHeight']);
+        $inline .= '&nodeId=' . urlencode($attributes['nodeID']);
+        $inline .= '&nodeVersion=' . urlencode($attributes['objectVersion']);
+        $inline .= '&resourceId=' . urlencode($attributes['resourceId']);
+        $inline .= '&containerId=' . urlencode(get_the_ID());
+        // only relevant for saved search
+        if ($mediaType == 'saved_search') {
+            $inline .= '&maxItems=' . urlencode($attributes['maxItems']);
+            $inline .= '&sortBy=' . urlencode($attributes['sortBy']);
+            $inline .= '&sortAscending=' . urlencode('false');
+            $inline .= '&view=' . urlencode($attributes['view']);
+        }
+        $inline .= '"><div class="edusharing_spinner_inner"><div class="edusharing_spinner1"></div></div>' .
             '<div class="edusharing_spinner_inner"><div class="edusharing_spinner2"></div></div>'.
             '<div class="edusharing_spinner_inner"><div class="edusharing_spinner3"></div></div>'.
             'edu sharing object</div>';
@@ -174,12 +171,17 @@ function delete_usage_on_post_delete($postid){
             if ('es/edusharing-block' === $block['blockName']) {
                 $objectUrl = $block['attrs']['objectUrl'];
                 $resourceId = $block['attrs']['resourceId'];
-                edusharing_delete_instance($objectUrl, $postid, $resourceId);
+                $eduService = new class_mod_edusharing_service();
+                try {
+                    $eduService->delete_instance($objectUrl, (string)$postid, (string)$resourceId);
+                } catch (Exception $exception) {
+                    error_log($exception->getMessage());
+                }
             }
         }
     }
-    return;
 }
+
 add_action('before_delete_post', 'delete_usage_on_post_delete');
 
 // output for edu-sharing metadata

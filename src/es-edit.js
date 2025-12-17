@@ -34,7 +34,6 @@ const edusharing_icon = el('svg', { width: 28, height: 20 },
 );
 
 class esEdit extends Component {
-
     constructor( { attributes } ) {
         super( ...arguments );
         this.toggleIsEditing = this.toggleIsEditing.bind( this );
@@ -70,7 +69,7 @@ class esEdit extends Component {
             isEditing: ! this.state.isEditing,
         } );
     }
-    
+
     updateWidth( width ) {
         this.props.setAttributes( {
             objectWidth: parseInt( width, 10 )
@@ -99,14 +98,81 @@ class esEdit extends Component {
                 '&objectUrl=' + objectUrl +
                 '&resourceId=' + resourceId,
         }).then(data => {
-            console.log(data);
         });
+    }
+
+    listener = (event) => {
+        const { attributes, setAttributes } = this.props;
+        if (event.data.event === "APPLY_NODE") {
+            const post_id = wp.data.select("core/editor").getCurrentPostId();
+            const node = event.data.data;
+            win.close();
+            //if there is an old object delete it's usage
+            if(attributes?.objectUrl){
+                wp.apiFetch({
+                    path: 'edusharing/v1/deleteUsage/' +
+                        '?post_id=' + post_id +
+                        '&objectUrl=' + attributes.objectUrl +
+                        '&resourceId=' + attributes.resourceId,
+                }).then(data => {
+                });
+            }
+            let height, width;
+            const url = node.objectUrl;
+            const version = node.properties["ccm:version"]?.[0] || node.properties['cclom:version']?.[0] || null;
+
+            const repoID = node.parent.repo;
+            if(!node.properties["ccm:height"]){
+                height = '';
+                width = '';
+            }else{
+                height = node.properties["ccm:height"][0];
+                width = node.properties["ccm:width"][0];
+            }
+            let title = node.title;
+            if(!title){
+                title = node.properties["cm:name"];
+            }
+            //generate hopefully unique resourceID
+            const resourceId = post_id.toString() + (Math.floor(Math.random() * 10000) + 1000);
+            //set the attributes from the node object
+            const nodeAttributes = {
+                previewImg: node.preview.url,
+                nodeID: node.ref.id,
+                objectUrl: url,
+                objectVersion: version,
+                objectHeight: parseInt( height, 10 ),
+                objectWidth: parseInt( width, 10 ),
+                orgHeight: parseInt( height, 10 ),
+                orgWidth: parseInt( width, 10 ),
+                objectTitle: title.toString(),
+                objectCaption: node.description,
+                resourceId: parseInt(resourceId, 10),
+                mimeType: node.mimetype,
+                mediaType: node.mediatype,
+                hideObj: 'block', //toggles the close-button on the placeholder
+            };
+            window.console.info(nodeAttributes);
+            setAttributes(nodeAttributes);
+
+            //set new usage
+            wp.apiFetch({
+                path: 'edusharing/v1/setUsage/' +
+                    '?post_id=' + post_id +
+                    '&post_id=' + post_id +
+                    '&objectUrl=' + url +
+                    '&objectVersion=' + version +
+                    '&resourceId=' + resourceId,
+            }).then(data => {
+            });
+
+            //remove event listener so only this block updates
+            window.removeEventListener('message', this.listener, false );
+        }
     }
 
     //open the repo & get data
     open_repo(repoTicket, repoDomain) {
-        const { attributes, setAttributes } = this.props;
-
         if ( this.state.isEditing ) {
             this.toggleIsEditing();
         }
@@ -114,99 +180,13 @@ class esEdit extends Component {
         const post_id = wp.data.select("core/editor").getCurrentPostId();
 
         //Window-Event-Listener gets the Objects data and sets the usage
-        window.addEventListener('message', function handleRepo(event) {
-            if (event.data.event == "APPLY_NODE") {
-                const node = event.data.data;
-                window.console.log(node);
-                window.win.close();
-
-                //if there is an old object delete it's usage
-                if(attributes.objectUrl){
-                    wp.apiFetch({
-                        path: 'edusharing/v1/deleteUsage/' +
-                            '?post_id=' + post_id +
-                            '&objectUrl=' + attributes.objectUrl +
-                            '&resourceId=' + attributes.resourceId,
-                    }).then(data => {
-                        console.log(data);
-                    });
-                }
-
-                let height, width, version;
-                const url = node.objectUrl;
-                //const version = node.properties['cclom:version'][0];
-                if(!node.properties["ccm:version"]){
-                    version = node.properties['cclom:version'][0];
-                }else{
-                    version = '0';
-                }
-                const repoID = node.parent.repo;
-                if(!node.properties["ccm:height"]){
-                    height = '';
-                    width = '';
-                }else{
-                    height = node.properties["ccm:height"][0];
-                    width = node.properties["ccm:width"][0];
-                }
-                let title = node.title;
-                if(!title){
-                    title = node.properties["cm:name"];
-                }
-                //generate hopefully unique resourceID
-                const resourceId = post_id.toString() + (Math.floor(Math.random() * 10000) + 1000);
-                let previewUrl = '';
-                wp.apiFetch({
-                    path: 'edusharing/v1/previewImg/' +
-                        '?post_id=' + post_id +
-                        '&objectUrl=' + url +
-                        '&objectVersion=' + version +
-                        '&repoId=' + repoID +
-                        '&resourceId=' + resourceId,
-                }).then(data => {
-                    previewUrl = data;
-                });
-                //set the attributes from the node object
-                setAttributes({
-                    previewImg: node.preview.url,
-                    previewUrl: previewUrl,
-                    nodeID: node.ref.id,
-                    objectUrl: url,
-                    objectVersion: version,
-                    objectHeight: parseInt( height, 10 ),
-                    objectWidth: parseInt( width, 10 ),
-                    orgHeight: parseInt( height, 10 ),
-                    orgWidth: parseInt( width, 10 ),
-                    objectTitle: title.toString(),
-                    objectCaption: node.description,
-                    resourceId: parseInt(resourceId, 10),
-                    mimeType: node.mimetype,
-                    mediaType: node.mediatype,
-                    hideObj: 'block', //toggles the close-button on the placeholder
-                });
-
-                //set new usage
-                wp.apiFetch({
-                    path: 'edusharing/v1/setUsage/' +
-                        '?post_id=' + post_id +
-                        '&post_id=' + post_id +
-                        '&objectUrl=' + url +
-                        '&objectVersion=' + version +
-                        '&resourceId=' + resourceId,
-                }).then(data => {
-                    console.log(data);
-                });
-
-                //remove event listener so only this block updates
-                window.removeEventListener('message', handleRepo, false );
-            }
-        }, false);
+        window.addEventListener('message',this.listener, false);
 
         wp.apiFetch({
             path: 'edusharing/v1/getTicket/' +
                 '?post_id=' + post_id,
         }).then(data => {
             repoTicket = data;
-            console.log('new-repoticket: '+repoTicket);
             let url = repoDomain + '/components/search?&applyDirectories=true&reurl=WINDOW&ticket=' + repoTicket;
             window.win = window.open(url);
         });
@@ -267,80 +247,80 @@ class esEdit extends Component {
         const getInspectorControls = (width, height) => (
             <InspectorControls>
                 <div className='es'>
-                <PanelBody title={ __( 'Edusharing Einstellungen', 'edusharing') }>
-                    <TextControl
-                        label={ __( 'Titel' ) }
-                        value={ objectTitle }
-                        onChange={ function(changes){
-                            setAttributes({ objectTitle: changes });
-                        } }
-                    />
-                    {/*only show resize options when object has a size*/}
-                    { width && (
-                        <div className="block-library-image__dimensions">
-                            <p className="block-library-image__dimensions__row">
-                                { __( 'Image Dimensions' ) }
-                            </p>
-                            <div className="block-library-image__dimensions__row">
-                                <TextControl
-                                    type="number"
-                                    className="block-library-image__dimensions__width"
-                                    label={ __( 'Width' ) }
-                                    value={ objectWidth || width || '' }
-                                    min={ 1 }
-                                    onChange={ this.updateWidth }
-                                />
-                                <TextControl
-                                    type="number"
-                                    className="block-library-image__dimensions__height"
-                                    label={ __( 'Height' ) }
-                                    value={ objectHeight || height || '' }
-                                    min={ 1 }
-                                    onChange={ this.updateHeight }
-                                />
+                    <PanelBody title={ __( 'Edusharing Einstellungen', 'edusharing') }>
+                        <TextControl
+                            label={ __( 'Titel' ) }
+                            value={ objectTitle }
+                            onChange={ function(changes){
+                                setAttributes({ objectTitle: changes });
+                            } }
+                        />
+                        {/*only show resize options when object has a size*/}
+                        { width && (
+                            <div className="block-library-image__dimensions">
+                                <p className="block-library-image__dimensions__row">
+                                    { __( 'Image Dimensions' ) }
+                                </p>
+                                <div className="block-library-image__dimensions__row">
+                                    <TextControl
+                                        type="number"
+                                        className="block-library-image__dimensions__width"
+                                        label={ __( 'Width' ) }
+                                        value={ objectWidth || width || '' }
+                                        min={ 1 }
+                                        onChange={ this.updateWidth }
+                                    />
+                                    <TextControl
+                                        type="number"
+                                        className="block-library-image__dimensions__height"
+                                        label={ __( 'Height' ) }
+                                        value={ objectHeight || height || '' }
+                                        min={ 1 }
+                                        onChange={ this.updateHeight }
+                                    />
+                                </div>
+                                <div className="block-library-image__dimensions__row">
+                                    <ButtonGroup aria-label={ __( 'Image Size' ) }>
+                                        { [ 25, 50, 75, 100 ].map( ( scale ) => {
+                                            const scaledWidth = Math.round( width * ( scale / 100 ) );
+                                            const scaledHeight = Math.round( height * ( scale / 100 ) );
+                                            return (
+                                                <Button
+                                                    key={ scale }
+                                                    isSmall
+                                                    onClick={ this.updateDimensions( scaledWidth, scaledHeight ) }
+                                                >
+                                                    { scale }%
+                                                </Button>
+                                            );
+                                        } ) }
+                                    </ButtonGroup>
+                                    <Button
+                                        isSmall
+                                        onClick={ this.updateDimensions(width, height) }
+                                    >
+                                        { __( 'Reset' ) }
+                                    </Button>
+                                </div>
                             </div>
-                            <div className="block-library-image__dimensions__row">
-                                <ButtonGroup aria-label={ __( 'Image Size' ) }>
-                                    { [ 25, 50, 75, 100 ].map( ( scale ) => {
-                                        const scaledWidth = Math.round( width * ( scale / 100 ) );
-                                        const scaledHeight = Math.round( height * ( scale / 100 ) );
-                                        return (
-                                            <Button
-                                                key={ scale }
-                                                isSmall
-                                                onClick={ this.updateDimensions( scaledWidth, scaledHeight ) }
-                                            >
-                                                { scale }%
-                                            </Button>
-                                        );
-                                    } ) }
-                                </ButtonGroup>
-                                <Button
-                                    isSmall
-                                    onClick={ this.updateDimensions(width, height) }
-                                >
-                                    { __( 'Reset' ) }
-                                </Button>
-                            </div>
-                        </div>
-                    )}
+                        )}
 
-                    <TextareaControl
-                        label="Caption"
-                        value={ attributes.objectCaption }
-                        onChange={ function(changes){
-                            setAttributes({ objectCaption: changes });
-                        } }
-                    />
-                    <div>
-                        <p className='es-placeholder'>{__('Edusharing-Objekt ändern:', 'edusharing')}</p>
-                        <Button onClick={() => {
-                            this.open_repo(repoTicket, repoDomain)
-                        }}>
-                            {__('Öffne Repository', 'edusharing')}
-                        </Button>
-                    </div>
-                </PanelBody>
+                        <TextareaControl
+                            label="Caption"
+                            value={ attributes.objectCaption }
+                            onChange={ function(changes){
+                                setAttributes({ objectCaption: changes });
+                            } }
+                        />
+                        <div>
+                            <p className='es-placeholder'>{__('Edusharing-Objekt ändern:', 'edusharing')}</p>
+                            <Button onClick={() => {
+                                this.open_repo(repoTicket, repoDomain)
+                            }}>
+                                {__('Öffne Repository', 'edusharing')}
+                            </Button>
+                        </div>
+                    </PanelBody>
                 </div>
             </InspectorControls>
         );

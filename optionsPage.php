@@ -102,6 +102,9 @@ function es_options_page() {
                 <p><?php _e( 'Dies füllt automatisch viele der Einstellungen aus.', 'edusharing' ); ?></p>
             </div>
             <a href="<?php echo admin_url('admin.php?page=es-import');  ?>"><?php _e( 'Repositorium verbinden', 'edusharing' ); ?></a>
+            <div class="es-test-repo">
+                <a href="<?php echo admin_url('admin.php?page=es-test');  ?>"><?php _e( 'Anbindung prüfen', 'edusharing' ); ?></a>
+            </div>
         </div>
         <div class="es-forms">
     <form method="post" action="options.php">
@@ -133,41 +136,13 @@ function es_options_page() {
         <h3><?php _e( 'Repository Einstellungen', 'edusharing' ); ?></h3>
         <table>
             <tr>
-                <th scope="row"><label for="es_repo_public_key">Public Key</label></th>
-                <td><textarea id="es_repo_public_key" name="es_repo_public_key" rows="10" cols="30"/><?php echo get_option('es_repo_public_key'); ?></textarea></td>
-            </tr>
-            <!-- <tr>
-                <th scope="row"><label for="es_repo_port">Port</label></th>
-                <td><input type="text" id="es_repo_port" name="es_repo_port" value="<?php echo get_option('es_repo_port'); ?>" /></td>
-            </tr>
-            <tr>
-                <th scope="row"><label for="es_repo_clientPort">Client Port</label></th>
-                <td><input type="text" id="es_repo_clientPort" name="es_repo_clientPort" value="<?php echo get_option('es_repo_clientPort'); ?>" /></td>
-            </tr> -->
-            <tr>
-                <th scope="row"><label for="es_repo_domain">Domain</label></th>
-                <td><input type="text" id="es_repo_domain" name="es_repo_domain" value="<?php echo get_option('es_repo_domain'); ?>" /></td>
-            </tr>
-            <tr>
                 <th scope="row"><label for="es_repo_url">URL</label></th>
                 <td><input type="text" id="es_repo_url" name="es_repo_url" value="<?php echo get_option('es_repo_url'); ?>" /></td>
             </tr>
             <tr>
-                <th scope="row"><label for="es_repo_authenticationwebservice_wsdl">authenticationwebservice_wsdl</label></th>
-                <td><input type="text" id="es_repo_authenticationwebservice_wsdl" name="es_repo_authenticationwebservice_wsdl" value="<?php echo get_option('es_repo_authenticationwebservice_wsdl'); ?>" /></td>
+                <th scope="row"><label for="es_repo_public_key">Public Key</label></th>
+                <td><textarea id="es_repo_public_key" name="es_repo_public_key" rows="10" cols="30"/><?php echo get_option('es_repo_public_key'); ?></textarea></td>
             </tr>
-            <tr>
-                <th scope="row"><label for="es_repo_usagewebservice_wsdl">es_repo_usagewebservice_wsdl</label></th>
-                <td><input type="text" id="es_repo_usagewebservice_wsdl" name="es_repo_usagewebservice_wsdl" value="<?php echo get_option('es_repo_usagewebservice_wsdl'); ?>" /></td>
-            </tr>
-            <!-- <tr>
-                <th scope="row"><label for="es_repo_protocol">Protocol</label></th>
-                <td><input type="text" id="es_repo_protocol" name="es_repo_protocol" value="<?php echo get_option('es_repo_protocol'); ?>" /></td>
-            </tr>            
-            <tr>
-                <th scope="row"><label for="es_repo_version">Version</label></th>
-                <td><input type="text" id="es_repo_version" name="es_repo_version" value="<?php echo get_option('es_repo_version'); ?>" /></td>
-            </tr> -->
         </table>
             <?php  submit_button(); ?>
         </form>

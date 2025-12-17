@@ -8,6 +8,8 @@
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+require_once(dirname(__FILE__).'/lib/cclib.php');
+require_once(dirname(__FILE__) . '/classes/class_mod_edusharing_service.php');
 
 
 function es_import_metadata_menu() {
@@ -23,7 +25,35 @@ function es_import_metadata_menu() {
 }
 add_action('admin_menu', 'es_import_metadata_menu');
 
+function es_test_metadata_menu() {
+    $menu_slug2 = 'es-test'; // unique identifier.
+    $capability = 'manage_options';
+    $callback2  = 'es_test_metadata_page';
+    $hook = add_submenu_page( 'es-menu', 'edu-sharing Metadaten-Check', 'Anbindung prüfen', $capability, $menu_slug2, $callback2 );
 
+    add_action( 'load-' . $hook, 'es_enqueue_import_css' );
+}
+add_action('admin_menu', 'es_test_metadata_menu');
+
+function es_test_metadata_page() {
+?>
+
+    <div class="es-header">
+        <h1>Check connection to repository</h1>
+    </div>
+    <h3>Status:</h3>
+    <hr>
+    <?php
+        $service = new class_mod_edusharing_service();
+        try {
+            $service->test_connection();
+            echo "Connection is valid 🥳";
+        } catch (Exception $e) {
+            echo "Error: <pre>". print_r($e, true) . "</pre>";
+        }
+    ?>
+<?php
+}
 function es_import_metadata_page() {
 ?>
     <div class="es-header">
@@ -46,9 +76,9 @@ function es_import_metadata_page() {
 
     if (isset($_POST['mdataurl'])) {
         if (strpos($_POST['mdataurl'], '&external=true') === false){
-            edusharing_import_metadata(esc_url($_POST['mdataurl'].'&external=true'));
+            edusharing_import_metadata($_POST['mdataurl'].'&external=true');
         }else{
-            edusharing_import_metadata(esc_url($_POST['mdataurl']));
+            edusharing_import_metadata($_POST['mdataurl']);
         }
         echo getRepoForm();
         exit();
