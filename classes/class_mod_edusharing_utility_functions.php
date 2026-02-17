@@ -1,5 +1,9 @@
 <?php declare(strict_types=1);
 
+require_once(plugin_dir_path(__FILE__) . '/../eduSharingAutoloader.php');
+
+use EduSharingApiClient\AppAuthException;
+
 class mod_edusharing_utility_functions
 {
     public function get_auth_key($user = null): string {
@@ -40,5 +44,37 @@ class mod_edusharing_utility_functions
         }
 
         return str_replace('/', '', $objectid);
+    }
+
+    /**
+     * @throws AppAuthException
+     * @throws Exception
+     */
+    public function get_rendering2_content($attributes): string {
+        $service = new class_mod_edusharing_service();
+        $usage_data = new stdClass();
+        $usage_data->ticket      = $service->get_ticket();
+        $usage_data->nodeId      = $attributes['nodeID'];
+        $usage_data->containerId = (string)get_the_ID();
+        $usage_data->resourceId  = (string)$attributes['resourceId'];
+        $usage_id = $service->get_usage_id(
+            $usage_data
+        );
+        $node_id = urlencode($attributes['nodeID']);
+        $nonce = wp_create_nonce( 'wp_rest' );
+        return '<div class="eduContainer" data-type="esObject" data-node="' . $node_id .
+            '" data-width="' . urlencode((string)$attributes['objectWidth']) .
+            '" data-height="' . urlencode((string)$attributes['objectHeight']) .
+            '" data-container="' . urlencode((string)get_the_ID()) .
+            '" data-version="' . urlencode($attributes['objectVersion']) .
+            '" data-resource="' . urlencode((string)$attributes['resourceId']) .
+            '" data-usage="' . urlencode($usage_id) .
+            '" data-rs2="' . urlencode("true") .
+            '" data-nonce="' . urlencode($nonce) .
+            '">' .
+            '<div class="edusharing_spinner_inner"><div class="edusharing_spinner1"></div></div>' .
+            '<div class="edusharing_spinner_inner"><div class="edusharing_spinner2"></div></div>' .
+            '<div class="edusharing_spinner_inner"><div class="edusharing_spinner3"></div></div>' .
+            'edu sharing object</div>';
     }
 }

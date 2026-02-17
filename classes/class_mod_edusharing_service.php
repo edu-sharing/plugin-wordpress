@@ -1,11 +1,13 @@
 <?php declare(strict_types=1);
 
 use EduSharingApiClient\AppAuthException;
+use EduSharingApiClient\CurlResult;
 use EduSharingApiClient\EduSharingAuthHelper;
 use EduSharingApiClient\EduSharingNodeHelper;
 use EduSharingApiClient\EduSharingHelperBase;
 use EduSharingApiClient\EduSharingNodeHelperConfig;
 use EduSharingApiClient\MissingRightsException;
+use EduSharingApiClient\SecuredNode;
 use EduSharingApiClient\UrlHandling;
 use EduSharingApiClient\Usage;
 use EduSharingApiClient\UsageDeletedException;
@@ -67,7 +69,13 @@ class class_mod_edusharing_service
      */
     public function get_ticket($user=null): string {
         if($user == null) {
-            $user = wp_get_current_user();
+            if (is_user_logged_in()) {
+                $user = wp_get_current_user();
+            } else if (!empty(get_option('es_guest_option'))) {
+                return $this->authhelper->getTicketForUser($this->utils->get_auth_key(get_option('es_guest_id', 'esguest')));
+            } else {
+                return '';
+            }
         }
         if (isset($user->edusharing_userticket)) {
             if (isset($user->edusharing_userticketvalidationts) && time() - $user->edusharing_userticketvalidationts < 10) {
@@ -111,7 +119,7 @@ class class_mod_edusharing_service
     /**
      * @throws Exception
      */
-    private function get_usage_id(stdClass $usagedata): string {
+    public function get_usage_id(stdClass $usagedata): string {
         $usageid = $this->nodehelper->getUsageIdByParameters($usagedata->ticket,
             $usagedata->nodeId,
             $usagedata->containerId,
@@ -165,5 +173,66 @@ class class_mod_edusharing_service
      */
     public function get_usage_redirect_url(Usage $usage, array $params): string {
         return $this->nodehelper->getRedirectUrl('content', $usage, $params, $this->utils->get_auth_key());
+    }
+
+    /**
+     * @return string
+     * @throws JsonException
+     * @throws Exception
+     */
+    public function get_rendering_2_url(): string {
+        $about = $this->nodehelper->base->getAbout();
+        if (isset($about['renderingService2']['url'])) {
+            return $about['renderingService2']['url'];
+        }
+        throw new Exception('Rendering Service 2 is not configured');
+    }
+
+    /**
+     * @return bool
+     */
+    public function has_rendering_2(): bool {
+        if (!session_id()) {
+            session_start();
+        }
+
+        if (isset($_SESSION['edusharing_rendering2'])) {
+            return (bool)$_SESSION['edusharing_rendering2'];
+        }
+
+        try {
+            $this->get_rendering_2_url();
+            $_SESSION['edusharing_rendering2'] = 1;
+            return true;
+        } catch (Exception) {
+            $_SESSION['edusharing_rendering2'] = 0;
+            return false;
+        }
+    }
+
+    /**
+     * @throws JsonException
+     * @throws AppAuthException
+     */
+    public function get_secured_node(
+        string $node_id,
+        string $resource_id,
+        string $version,
+        string $container_id,
+        string $usage_id
+    ): SecuredNode {
+        $securednode = $this->nodehelper->getSecuredNode(
+            ticket: $this->get_ticket(),
+            nodeId: $node_id,
+            repoId: get_option('es_repo_appid'),
+            version: $version
+        );
+        $securednode->previewUrl = '/wp-json/edusharing/v1/preview/?nodeId=' . $node_id . '&version=' . $version . '&resourceId=' . $resource_id . '&container_id=' . $container_id . '&usage_id=' . $usage_id;
+
+        return $securednode;
+    }
+
+    public function get_preview_image(Usage $usage): CurlResult {
+        return $this->nodehelper->getPreview($usage);
     }
 }

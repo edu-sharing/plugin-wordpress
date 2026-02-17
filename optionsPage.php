@@ -38,6 +38,10 @@ function es_register_settings() {
 
     add_option( 'es_repo_version', '4.2');
     register_setting( 'es_repo_group', 'es_repo_version');
+
+    add_option('es_repo_appid', 'local');
+    register_setting( 'es_repo_group', 'es_repo_appid');
+
     //Auth Options
     add_option( 'es_auth_key', 'username');
     register_setting( 'es_auth_group', 'es_auth_key');
@@ -142,6 +146,11 @@ function es_options_page() {
             <tr>
                 <th scope="row"><label for="es_repo_public_key">Public Key</label></th>
                 <td><textarea id="es_repo_public_key" name="es_repo_public_key" rows="10" cols="30"/><?php echo get_option('es_repo_public_key'); ?></textarea></td>
+            </tr>
+                <th scope="row"><label for="es_repo_appid">Repo ID</label></th>
+                <td><input type="text" id="es_repo_appid" name="es_repo_appid" value="<?php echo get_option('es_repo_appid'); ?>" /></td>
+            <tr>
+
             </tr>
         </table>
             <?php  submit_button(); ?>

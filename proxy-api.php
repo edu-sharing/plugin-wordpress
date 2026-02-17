@@ -31,6 +31,14 @@ add_action('rest_api_init', function () {
             return 'publish' === get_post_status( $request->get_param('containerId') );
         }
     ));
+    register_rest_route( 'edusharing/v1', 'preview/',[
+        'methods'  => 'GET',
+        'callback' => 'edusharing_preview',
+        'args' => [],
+        'permission_callback' => function (WP_REST_Request $request) {
+            return 'publish' === get_post_status( $request->get_param('containerId') );
+        }
+    ]);
 });
 
 function edusharing_redirect(WP_REST_Request $request) {
@@ -60,8 +68,6 @@ function edusharing_proxy(WP_REST_Request $request) {
         $request->get_param('resourceId'),
         ''
     );
-    error_log(print_r($usage, true));
-    error_log(print_r($usage, true));
     $renderparams = [
         'width' => $request->get_param('width'),
         'height' => $request->get_param('height'),
@@ -70,7 +76,6 @@ function edusharing_proxy(WP_REST_Request $request) {
         'sortAscending' => $request->get_param('sortAscending'),
         'view' => $request->get_param('view')
     ];
-    error_log(print_r($renderparams, true));
     try {
         $result = $service->get_node_by_usage($usage, $renderparams);
     } catch (Exception $exception) {
@@ -78,6 +83,23 @@ function edusharing_proxy(WP_REST_Request $request) {
         return __( 'The given object could not be fetched. It might be deleted.', 'edusharing' );
     }
     return $result['detailsSnippet'];
+}
+
+function edusharing_preview(WP_REST_Request $request) {
+    $service = new class_mod_edusharing_service();
+    $usage = new Usage(
+        nodeId     : $request->get_param('nodeId'),
+        nodeVersion: $request->get_param('version'),
+        containerId: $request->get_param('containerId'),
+        resourceId : $request->get_param('resourceId'),
+        usageId    : $request->get_param('usageId')
+    );
+    $preview = $service->get_preview_image($usage);
+    $binary = $preview->content;
+    $headers = [
+        'Content-Type' => $preview->info['content_type']
+    ];
+    return new WP_REST_Response($binary, 200, $headers);
 }
 
 /**

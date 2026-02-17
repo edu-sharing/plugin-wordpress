@@ -95,7 +95,7 @@ function callRepo($auth){
     $data = createXmlMetadata();
 
     $answer = json_decode(registerWithRepo($repo_url, $auth, $data), true);
-    if ( isset($answer['appid']) ){
+    if ( isset($answer['appid']) || isset($answer['id']) ){
         echo('<h3 class="edu_success">Successfully registered the edusharing-WordPress-plugin at: '.esc_url($repo_url).'</h3>');
     }else{
         echo('<h3 class="edu_error">ERROR: Could not register the edusharing-WordPress-plugin at: '.esc_url($repo_url).'</h3>');

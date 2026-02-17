@@ -23,11 +23,31 @@ require_once(dirname(__FILE__).'/import_metadata_page.php');
 require_once(dirname(__FILE__).'/proxy-api.php');
 require_once(dirname(__FILE__).'/block-api.php');
 require_once(plugin_dir_path(__FILE__) . '/classes/class_mod_edusharing_service.php');
+require_once(plugin_dir_path(__FILE__) . 'classes/class_mod_edusharing_utility_functions.php');
+require_once(plugin_dir_path(__FILE__) . 'eduSharingAutoloader.php');
 
 $post_ID = Null;
 $postTitle = Null;
 
 function custom_scripts() {
+    $eduService = new class_mod_edusharing_service();
+    if ($eduService->has_rendering_2()) {
+        $repoUrl = rtrim(get_option('es_repo_url'), '/');
+
+        wp_register_script('es-rendering-service-env', '', [], null, false);
+
+        $repoUrlJs = wp_json_encode($repoUrl, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $inlineEnv = "window.__env = window.__env || {};\n"
+            . "window.__env.EDU_SHARING_API_URL = {$repoUrlJs} + '/rest';\n"
+            . "window.__EDUSHARING_PUBLIC_PATH__ = {$repoUrlJs} + '/web-components/rendering-service/';\n";
+
+        wp_add_inline_script('es-rendering-service-env', $inlineEnv, 'before');
+        wp_enqueue_script('es-rendering-service-env');
+
+        $moduleSrc = $repoUrl . '/web-components/rendering-service/main.js';
+        wp_register_script_module('es-rendering-service', $moduleSrc, [], null);
+        wp_enqueue_script_module('es-rendering-service');
+    }
     wp_register_script( 'edu', plugins_url('/edu.js', __FILE__), array('jquery'));
     wp_enqueue_script( 'edu' );
 }
@@ -69,12 +89,25 @@ function es_set_script_translations() {
 add_action('init', 'es_set_script_translations');
 
 function es_block_styles_enqueue() {
-    wp_enqueue_style(
-        'es-block-styles-example-style', // Handle.
-        plugins_url('/css/style.css', __FILE__), // style.css: This file styles the block.
-        array(),
-        filemtime(plugin_dir_path(__FILE__) . '/css/style.css') // filemtime — Gets file modification time.
-    );
+
+    $service = new class_mod_edusharing_service();
+    if ($service->has_rendering_2()) {
+        $repoUrl = rtrim(get_option('es_repo_url'), '/');
+        $remoteCss = $repoUrl . '/web-components/rendering-service/styles.css';
+        wp_enqueue_style(
+            'es-rendering-service-styles',
+            $remoteCss,
+            array(),
+            null
+        );
+    } else {
+        wp_enqueue_style(
+            'es-block-styles-example-style', // Handle.
+            plugins_url('/css/style.css', __FILE__), // style.css: This file styles the block.
+            array(),
+            filemtime(plugin_dir_path(__FILE__) . '/css/style.css') // filemtime — Gets file modification time.
+        );
+    }
 }
 add_action('enqueue_block_assets', 'es_block_styles_enqueue');
 
@@ -111,14 +144,15 @@ add_action( 'wp_insert_post', 'fill_post_meta', 10, 3 );
 
 //render frontend
 function es_render_callback($attributes) {
+    $service = new class_mod_edusharing_service();
+    $has_rendering2 = $service->has_rendering_2();
     $post_ID = get_the_ID();
     $mediaType = $attributes['mediaType'];
-    $align = $attributes['align'];
+    $align = $attributes['align'] ?? "";
     //check for data then generate the inline-html
     if ($attributes['nodeID']){
-
         // Ensure that user exists in repository.
-        if (is_user_logged_in()) {
+        if (is_user_logged_in() && !$has_rendering2) {
             try {
                 $eduService = new class_mod_edusharing_service();
                 $ticket = $eduService->get_ticket();
@@ -126,7 +160,10 @@ function es_render_callback($attributes) {
                 error_log($exception->getMessage());
                 return false;
             }
-
+        }
+        if ($has_rendering2) {
+            $utils = new mod_edusharing_utility_functions();
+            return $utils->get_rendering2_content($attributes);
         }
         $nonce = wp_create_nonce( 'wp_rest' );
         $inline = '<div class="eduContainer" data-type="esObject" data-url="' . get_site_url() .
@@ -195,5 +232,3 @@ function edusharing_metadata() {
     header('Content-type: text/xml');
     print(html_entity_decode($metadata));
 }
-
-

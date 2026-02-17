@@ -42,8 +42,6 @@ class mod_edusharing_wp_curl_handler extends CurlHandler
             }
         }
         $wpOptions['method'] = strtoupper($this->method);
-        error_log("OPTIONS");
-        error_log(print_r($wpOptions, true));
         return $wpOptions;
     }
 

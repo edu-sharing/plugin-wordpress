@@ -10,7 +10,7 @@
     "@wordpress/scripts": "~26.19.0"
   },
   "scripts": {
-    "install": "npm i --legacy-peer-deps",
+    "deps": "npm i --legacy-peer-deps",
     "install:wp-cli": "curl -O https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar",
     "update-i18n:make-pot": "php wp-cli.phar --skip-plugins i18n make-pot . ./languages/edusharing.pot",
     "update-i18n:po-to-mo": "cd languages && for file in `find . -name \"*.po\"` ; do msgfmt -o ${file/.po/.mo} $file ; done",

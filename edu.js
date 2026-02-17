@@ -23,7 +23,81 @@
     }();
     jquery.ajaxSetup({cache: false});
 
+    function renderEsObjectRs2(esObject) {
+        esObject.removeAttr("data-type");
+        const nodeId = esObject.attr("data-node");
+        const resourceId = esObject.attr("data-resource");
+        const version = esObject.attr("data-version");
+        const containerId = esObject.attr("data-container");
+        const usageId = esObject.attr("data-usage");
+        const nonce = esObject.attr("data-nonce");
+        const endpointUrl =
+            `/wp-json/edusharing/v1/secured_node/` +
+            `?nodeId=${encodeURIComponent(nodeId)}` +
+            `&resourceId=${encodeURIComponent(resourceId)}` +
+            `&containerId=${encodeURIComponent(containerId)}` +
+            `&usageId=${encodeURIComponent(usageId)}` +
+            `&version=${encodeURIComponent(version || '')}`;
+        fetch(endpointUrl, {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: {
+                'X-WP-Nonce': nonce,
+                'Accept': 'application/json',
+            }
+        }).then(async (res) => {
+                const body = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    throw new Error(body?.message || `HTTP ${res.status}`);
+                }
+                return body;
+            })
+            .then(async(response) => {
+                const eduUser = {
+                    authorityName: "test",
+                    firstName: null,
+                    surName: null,
+                    userEMail: null
+                };
+                if ('serviceWorker' in navigator) {
+                    const swUrl = `${window.location.origin}/wp-content/plugins/edusharing/serviceWorker.php`;
+                    await navigator.serviceWorker.register(swUrl, {scope: '/'});
+                    await navigator.serviceWorker.ready;
+                }
+                const contentUrl = `${window.location.origin}/wp-json/edusharing/v1/redirect?_wpnonce=${nonce}`
+                    + `&nodeId=${encodeURIComponent(nodeId)}`
+                    + `&nodeVersion=${encodeURIComponent(version)}`
+                    + `&resourceId=${encodeURIComponent(resourceId)}`
+                    + `&containerId=${encodeURIComponent(containerId)}`
+                    + `&usageId=${encodeURIComponent(usageId)}`;
+
+                const renderComponent = document.createElement('edu-sharing-render');
+                renderComponent.classList.add('edu-sharing-render');
+                renderComponent.encoded_node = response.securedNode;
+                renderComponent.signature = response.signature;
+                renderComponent.jwt = response.jwt;
+                renderComponent.render_url = response.renderingBaseUrl;
+                renderComponent.encoded_user = btoa(JSON.stringify(eduUser));
+                renderComponent.service_worker_url = '';
+                renderComponent.activate_service_worker = false;
+                renderComponent.assets_url = response.repoUrl + '/web-components/rendering-service/assets';
+                renderComponent.resource_url = contentUrl;
+                renderComponent.preview_url = response.previewUrl;
+
+                esObject.empty();
+                esObject.css('width', (esObject.attr("data-width") || '') + 'px');
+                esObject.append(renderComponent);
+            })
+            .catch((err) => {
+                window.console.error('secured_node failed:', err);
+            });
+    }
+
     function renderEsObject(esObject, wrapper) {
+        if (esObject.attr("data-rs2")) {
+            renderEsObjectRs2(esObject);
+            return;
+        }
         var url = esObject.attr("data-url");
         let width = 'auto';
         const urlParams = new URLSearchParams(url);
