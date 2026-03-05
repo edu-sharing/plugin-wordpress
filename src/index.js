@@ -1,4 +1,5 @@
 import edit from './es-edit';
+import esWidgetEdit from "./es-widget-edit";
 
 const { __ } = wp.i18n;
 const { registerBlockType,
@@ -126,4 +127,23 @@ registerBlockType( 'es/edusharing-block', {
         return null
     },
 
+} );
+
+registerBlockType( 'es/edusharing-widget', {
+    title: __( 'Edu-Sharing Widget', 'edusharing' ),
+    icon: edusharing_icon,
+    category: 'embed',
+    supports: {
+        html: false,
+    },
+    attributes: {
+        html: {
+            type: 'string',
+            default: '',
+        },
+    },
+    edit: esWidgetEdit,
+    save() {
+        return null;
+    },
 } );

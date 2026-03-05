@@ -30,24 +30,17 @@ $post_ID = Null;
 $postTitle = Null;
 
 function custom_scripts() {
-    $eduService = new class_mod_edusharing_service();
-    if ($eduService->has_rendering_2()) {
-        $repoUrl = rtrim(get_option('es_repo_url'), '/');
+    $repoUrl = rtrim(get_option('es_repo_url'), '/');
+    wp_register_script('es-rendering-service-env', '', [], null, false);
 
-        wp_register_script('es-rendering-service-env', '', [], null, false);
+    $repoUrlJs = wp_json_encode($repoUrl, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    $inlineEnv = "window.__env = window.__env || {};\n"
+        . "window.__env.EDU_SHARING_API_URL = {$repoUrlJs} + '/rest';\n"
+        . "window.__EDUSHARING_PUBLIC_PATH__ = {$repoUrlJs} + '/web-components/rendering-service/';\n";
 
-        $repoUrlJs = wp_json_encode($repoUrl, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-        $inlineEnv = "window.__env = window.__env || {};\n"
-            . "window.__env.EDU_SHARING_API_URL = {$repoUrlJs} + '/rest';\n"
-            . "window.__EDUSHARING_PUBLIC_PATH__ = {$repoUrlJs} + '/web-components/rendering-service/';\n";
+    wp_add_inline_script('es-rendering-service-env', $inlineEnv, 'before');
+    wp_enqueue_script('es-rendering-service-env');
 
-        wp_add_inline_script('es-rendering-service-env', $inlineEnv, 'before');
-        wp_enqueue_script('es-rendering-service-env');
-
-        $moduleSrc = $repoUrl . '/web-components/rendering-service/main.js';
-        wp_register_script_module('es-rendering-service', $moduleSrc, [], null);
-        wp_enqueue_script_module('es-rendering-service');
-    }
     wp_register_script( 'edu', plugins_url('/edu.js', __FILE__), array('jquery'));
     wp_enqueue_script( 'edu' );
 }
@@ -63,6 +56,13 @@ add_action('wp_enqueue_scripts', 'custom_scripts');
  * @since 1.0.0
  */
 function es_block_init() {
+    $asset_file = plugin_dir_path(__FILE__) . 'build/index.asset.php';
+    $asset = file_exists($asset_file)
+        ? include $asset_file
+        : array(
+            'dependencies' => array(),
+            'version'      => filemtime(plugin_dir_path(__FILE__) . 'build/index.js'),
+        );
     wp_register_script(
         'es-edusharing-block',
         plugins_url('/build/index.js', __FILE__),
@@ -72,6 +72,11 @@ function es_block_init() {
 
     register_block_type( 'es/edusharing-block', array(
         'render_callback' => 'es_render_callback',
+        'editor_script' => 'es-edusharing-block'
+    ) );
+
+    register_block_type( 'es/edusharing-widget', array(
+        'render_callback' => 'es_widget_render_callback',
         'editor_script' => 'es-edusharing-block'
     ) );
 }
@@ -89,18 +94,8 @@ function es_set_script_translations() {
 add_action('init', 'es_set_script_translations');
 
 function es_block_styles_enqueue() {
-
     $service = new class_mod_edusharing_service();
-    if ($service->has_rendering_2()) {
-        $repoUrl = rtrim(get_option('es_repo_url'), '/');
-        $remoteCss = $repoUrl . '/web-components/rendering-service/styles.css';
-        wp_enqueue_style(
-            'es-rendering-service-styles',
-            $remoteCss,
-            array(),
-            null
-        );
-    } else {
+    if (!$service->has_rendering_2()) {
         wp_enqueue_style(
             'es-block-styles-example-style', // Handle.
             plugins_url('/css/style.css', __FILE__), // style.css: This file styles the block.
@@ -142,6 +137,45 @@ function fill_post_meta($post_ID, $post) {
 }
 add_action( 'wp_insert_post', 'fill_post_meta', 10, 3 );
 
+function es_widget_render_callback($attributes) {
+    $html = isset($attributes['html']) ? trim((string) $attributes['html']) : '';
+    if ($html === '') {
+        return '';
+    }
+    $repoUrl = rtrim(get_option('es_repo_url'), '/');
+
+    $widgetPolyfills = $repoUrl . '/web-components/app/polyfills.js';
+    wp_register_script_module('es-widget-polyfills', $widgetPolyfills, [], null);
+    wp_enqueue_script_module('es-widget-polyfills');
+
+    $widgetMain = $repoUrl . '/web-components/app/main.js';
+    wp_register_script_module('es-widget-main', $widgetMain, [], null);
+    wp_enqueue_script_module('es-widget-main');
+
+    $widgetCss = $repoUrl . '/web-components/app/styles.css';
+    wp_enqueue_style(
+        'es-widget-styles',
+        $widgetCss,
+        [],
+        null
+    );
+
+    $allowed = [
+        'edu-sharing-generic-widget' => [
+            'context-node-id'    => true,
+            'widget-type'        => true,
+            'config-overwrite'   => true,
+            'node-id'            => true,
+            'propagated-node-id' => true,
+            'search-text'        => true
+        ],
+    ];
+
+    $allowed = apply_filters('es_widget_allowed_html', $allowed);
+
+    return wp_kses($html, $allowed);
+}
+
 //render frontend
 function es_render_callback($attributes) {
     $service = new class_mod_edusharing_service();
@@ -162,6 +196,17 @@ function es_render_callback($attributes) {
             }
         }
         if ($has_rendering2) {
+            $repoUrl = rtrim(get_option('es_repo_url'), '/');
+            $moduleSrc = $repoUrl . '/web-components/rendering-service/main.js';
+            wp_register_script_module('es-rendering-service', $moduleSrc, [], null);
+            wp_enqueue_script_module('es-rendering-service');
+            $remoteCss = $repoUrl . '/web-components/rendering-service/styles.css';
+            wp_enqueue_style(
+                'es-rendering-service-styles',
+                $remoteCss,
+                array(),
+                null
+            );
             $utils = new mod_edusharing_utility_functions();
             return $utils->get_rendering2_content($attributes);
         }

@@ -1,17 +1,15 @@
-# Copyright (C) 2024 metaVentis GmbH
-# This file is distributed under the GNU GPL v3 or later.
 msgid ""
 msgstr ""
 "Project-Id-Version: Edusharing 1.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/edusharing\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
-"Language: de_DE\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "POT-Creation-Date: 2024-05-31T13:44:10+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Language: de_DE\n"
 "X-Generator: WP-CLI 2.10.0\n"
 "X-Domain: edusharing\n"
 
@@ -81,34 +79,8 @@ msgstr "Gast-Option"
 msgid "The given object could not be fetched. It might be deleted."
 msgstr "Das Objekt konnte nicht aberufen werden. Eventuell wurde es gelöscht."
 
-#: build/index.js:1
-#: src/es-edit.js:233
-msgid "Öffne das Repository um ein Edusharing-Objekt einzufügen"
-msgstr "Öffne das Repository um ein Edusharing-Objekt einzufügen"
+msgid "Edu-Sharing Widget"
+msgstr "Edu-Sharing Widget"
 
-#: build/index.js:1
-#: src/es-edit.js:237
-#: src/es-edit.js:329
-#: src/es-edit.js:368
-#: src/es-edit.js:437
-msgid "Öffne Repository"
-msgstr "Öffne Repository"
-
-#: build/index.js:1
-#: src/es-edit.js:259
-#: src/es-edit.js:340
-#: src/es-edit.js:379
-msgid "Edusharing Einstellungen"
-msgstr "Edusharing Einstellungen"
-
-#: build/index.js:1
-#: src/es-edit.js:325
-#: src/es-edit.js:364
-#: src/es-edit.js:433
-msgid "Edusharing-Objekt ändern:"
-msgstr "Edusharing-Objekt ändern:"
-
-#: build/index.js:1
-#: src/es-edit.js:452
-msgid "Error: No connection to edu-sharing repository."
-msgstr ""
+msgid "Please insert your Widget snippet in the text box."
+msgstr "Bitte fügen Sie das Widget-Snippet in die Textbox ein."
