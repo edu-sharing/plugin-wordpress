@@ -192,7 +192,7 @@ class class_mod_edusharing_service
      * @return bool
      */
     public function has_rendering_2(): bool {
-        if (!session_id()) {
+        if (!session_id() && !headers_sent()) {
             session_start();
         }
 
