@@ -29,6 +29,8 @@ $mapping = [
     'EduSharingApiClient\MissingRightsException'     => plugin_dir_path( __FILE__ ) . 'apiClient/src/EduSharing/MissingRightsException.php',
     'EduSharingApiClient\SecuredNode'                => plugin_dir_path( __FILE__ ) . '/apiClient/src/EduSharing/SecuredNode.php',
     'EduSharingApiClient\PreviewSize'                => plugin_dir_path( __FILE__ ) . '/apiClient/src/EduSharing/PreviewSize.php',
+    'EduSharingApiClient\SignatureHandler'           => plugin_dir_path( __FILE__ ) . '/apiClient/src/EduSharing/SignatureHandler.php',
+    'EduSharingApiClient\DefaultSignatureHandler'    => plugin_dir_path( __FILE__ ) . '/apiClient/src/EduSharing/DefaultSignatureHandler.php',
 ];
 
 spl_autoload_register(function ($class) use ($mapping) {

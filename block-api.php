@@ -110,9 +110,9 @@ function edusharing_secured_node(WP_REST_Request $request) {
             'signature' => $secured_node->signature,
             'securedNode' => $secured_node->securedNode,
             'repoUrl' => rtrim((string)get_option('es_repo_url'), '/'),
-            'renderingBaseUrl' => $service->get_rendering_2_url()
+            'renderingBaseUrl' => $service->get_rendering_2_url(),
+            'signingAlgorithm' => $secured_node->signingAlgorithm,
         ];
-        error_log(json_encode($returnArray));
         return rest_ensure_response( $returnArray);
     } catch (Exception $exception) {
         return new WP_Error(

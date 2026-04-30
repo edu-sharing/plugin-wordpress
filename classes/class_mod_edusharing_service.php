@@ -54,6 +54,7 @@ class class_mod_edusharing_service
             )
         );
         $this->nodehelper = new EduSharingNodeHelper($baseHelper, $nodeconfig);
+        $baseHelper->registerSignatureHandler(new class_mod_edusharing_wp_signature_handler($this->nodehelper));
     }
 
     /**
@@ -228,11 +229,20 @@ class class_mod_edusharing_service
             version: $version
         );
         $securednode->previewUrl = '/wp-json/edusharing/v1/preview/?nodeId=' . $node_id . '&version=' . $version . '&resourceId=' . $resource_id . '&container_id=' . $container_id . '&usage_id=' . $usage_id;
-
+        $securednode->signingAlgorithm = $this->get_signing_algorithm();
         return $securednode;
     }
 
     public function get_preview_image(Usage $usage): CurlResult {
         return $this->nodehelper->getPreview($usage);
+    }
+
+    /**
+     * Function get_signing_algorithm
+     *
+     * @return string
+     */
+    public function get_signing_algorithm(): string {
+        return $this->nodehelper->base->signatureHandler->getAlgorithm();
     }
 }
