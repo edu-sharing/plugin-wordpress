@@ -83,6 +83,7 @@
                 renderComponent.assets_url = response.repoUrl + '/web-components/rendering-service/assets';
                 renderComponent.resource_url = contentUrl;
                 renderComponent.preview_url = response.previewUrl;
+                renderComponent.signature_algorithm = response.signingAlgorithm;
 
                 esObject.empty();
                 esObject.css('width', (esObject.attr("data-width") || '') + 'px');
