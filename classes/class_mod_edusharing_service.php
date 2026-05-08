@@ -17,6 +17,7 @@ use EduSharingApiClient\NodeDeletedException;
 require_once(plugin_dir_path(__FILE__) . '/../eduSharingAutoloader.php');
 require_once(plugin_dir_path(__FILE__) . 'class_mod_edusharing_wp_curl_handler.php');
 require_once(plugin_dir_path(__FILE__) . 'class_mod_edusharing_utility_functions.php');
+require_once(plugin_dir_path(__FILE__) . 'class_mod_edusharing_wp_signature_handler.php');
 
 class class_mod_edusharing_service
 {
@@ -229,7 +230,6 @@ class class_mod_edusharing_service
             version: $version
         );
         $securednode->previewUrl = '/wp-json/edusharing/v1/preview/?nodeId=' . $node_id . '&version=' . $version . '&resourceId=' . $resource_id . '&container_id=' . $container_id . '&usage_id=' . $usage_id;
-        $securednode->signingAlgorithm = $this->get_signing_algorithm();
         return $securednode;
     }
 
