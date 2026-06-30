@@ -69,6 +69,9 @@ function es_block_init() {
         array( 'wp-editor', 'wp-blocks', 'wp-i18n', 'wp-element', 'wp-components' ),
         filemtime(plugin_dir_path(__FILE__) . '/build/index.js')
     );
+    wp_localize_script( 'es-edusharing-block', 'esConfig', array(
+        'repoDomain' => rtrim( (string) get_option('es_repo_url'), '/' ),
+    ) );
 
     register_block_type( 'es/edusharing-block', array(
         'render_callback' => 'es_render_callback',
@@ -113,29 +116,13 @@ add_action('admin_enqueue_scripts', 'es_admin_style');
 
 // register custom meta tag field
 function es_register_meta() {
-    register_meta( 'post', 'es_repo_domain', array(
-        'show_in_rest' => true,
-        'single' => true,
-        'type' => 'string',
-    ) );
     register_meta( 'post', 'es_repo_ticket', array(
-        'show_in_rest' => true,
-        'single' => true,
-        'type' => 'string',
-    ) );
-    register_meta( 'post', 'es_plugin_url', array(
         'show_in_rest' => true,
         'single' => true,
         'type' => 'string',
     ) );
 }
 add_action( 'rest_api_init', 'es_register_meta' );
-
-function fill_post_meta($post_ID, $post) {
-    update_post_meta( $post_ID, 'es_repo_domain', get_option('es_repo_url') );
-    update_post_meta( $post_ID, 'es_plugin_url', plugins_url() );
-}
-add_action( 'wp_insert_post', 'fill_post_meta', 10, 3 );
 
 function es_widget_render_callback($attributes) {
     $html = isset($attributes['html']) ? trim((string) $attributes['html']) : '';

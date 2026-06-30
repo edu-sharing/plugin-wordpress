@@ -20,8 +20,6 @@ import {
 } from '@wordpress/block-editor';
 
 import classnames from 'classnames';
-import { compose } from '@wordpress/compose';
-import { withSelect } from '@wordpress/data';
 import { Component } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
@@ -43,7 +41,9 @@ class esEdit extends Component {
 
         this.state = {
             isEditing: ! attributes.previewImg,
-            isFocus: ''
+            isFocus: '',
+            repoTicket: null,
+            ticketLoaded: false
         };
     }
 
@@ -53,6 +53,15 @@ class esEdit extends Component {
         if(attributes.previewUrl){
             setAttributes( { previewImg: attributes.previewUrl } );
         }
+        //fetch the repo ticket to gate the connection state (replaces the deprecated meta attribute source)
+        const post_id = wp.data.select("core/editor").getCurrentPostId();
+        wp.apiFetch({
+            path: 'edusharing/v1/getTicket/?post_id=' + post_id,
+        }).then(data => {
+            this.setState({ repoTicket: data, ticketLoaded: true });
+        }).catch(() => {
+            this.setState({ repoTicket: null, ticketLoaded: true });
+        });
     }
 
     componentDidUpdate( prevProps ) {
@@ -172,12 +181,13 @@ class esEdit extends Component {
     }
 
     //open the repo & get data
-    open_repo(repoTicket, repoDomain) {
+    open_repo() {
         if ( this.state.isEditing ) {
             this.toggleIsEditing();
         }
 
         const post_id = wp.data.select("core/editor").getCurrentPostId();
+        const repoDomain = (window.esConfig && window.esConfig.repoDomain) || '';
 
         //Window-Event-Listener gets the Objects data and sets the usage
         window.addEventListener('message',this.listener, false);
@@ -186,8 +196,8 @@ class esEdit extends Component {
             path: 'edusharing/v1/getTicket/' +
                 '?post_id=' + post_id,
         }).then(data => {
-            repoTicket = data;
-            let url = repoDomain + '/components/search?&applyDirectories=true&reurl=WINDOW&ticket=' + repoTicket;
+            this.setState({ repoTicket: data, ticketLoaded: true });
+            let url = repoDomain + '/components/search?&applyDirectories=true&reurl=WINDOW&ticket=' + data;
             window.win = window.open(url);
         });
     }
@@ -202,8 +212,6 @@ class esEdit extends Component {
             className,
         } = this.props;
         const {
-            repoDomain,
-            repoTicket,
             previewImg,
             objectTitle,
             objectWidth,
@@ -223,7 +231,7 @@ class esEdit extends Component {
                     <button className='close' style={{display: attributes.hideObj}} onClick={ this.toggleIsEditing }><Icon icon="no-alt" /></button>
                     <p className='es-placeholder'>{__('Öffne das Repository um ein Edusharing-Objekt einzufügen', 'edusharing')}</p>
                     <Button onClick={ () => {
-                        this.open_repo(repoTicket, repoDomain)
+                        this.open_repo()
                     }}>
                         {__('Öffne Repository', 'edusharing')}
                     </Button>
@@ -315,7 +323,7 @@ class esEdit extends Component {
                         <div>
                             <p className='es-placeholder'>{__('Edusharing-Objekt ändern:', 'edusharing')}</p>
                             <Button onClick={() => {
-                                this.open_repo(repoTicket, repoDomain)
+                                this.open_repo()
                             }}>
                                 {__('Öffne Repository', 'edusharing')}
                             </Button>
@@ -354,7 +362,7 @@ class esEdit extends Component {
                         <div>
                             <p className='es-placeholder'>{__('Edusharing-Objekt ändern:', 'edusharing')}</p>
                             <Button onClick={() => {
-                                this.open_repo(repoTicket, repoDomain)
+                                this.open_repo()
                             }}>
                                 {__('Öffne Repository', 'edusharing')}
                             </Button>
@@ -423,7 +431,7 @@ class esEdit extends Component {
                         <div>
                             <p className='es-placeholder'>{__('Edusharing-Objekt ändern:', 'edusharing')}</p>
                             <Button onClick={() => {
-                                this.open_repo(repoTicket, repoDomain)
+                                this.open_repo()
                             }}>
                                 {__('Öffne Repository', 'edusharing')}
                             </Button>
@@ -433,7 +441,7 @@ class esEdit extends Component {
             </InspectorControls>
         );
 
-        if(!repoTicket){
+        if(this.state.ticketLoaded && !this.state.repoTicket){
             return(
                 <React.Fragment>
                     <div className={'eduObject'} style={{maxWidth: objectWidth}}>
@@ -572,14 +580,4 @@ class esEdit extends Component {
     }
 }
 
-export default compose( [
-    withSelect( ( select, props ) => {
-        const { getSettings } = select( 'core/block-editor' );
-        const { repoDomain } = props.attributes;
-        const { repoTicket } = props.attributes;
-        return {
-            repoDomain: repoDomain,
-            repoTicket: repoTicket,
-        };
-    } ),
-] )( esEdit );
+export default esEdit;

@@ -35,21 +35,6 @@ registerBlockType( 'es/edusharing-block', {
         align: true,
     },
     attributes: {
-        repoDomain: {
-            type: 'string',
-            source: 'meta',
-            meta: 'es_repo_domain',
-        },
-        repoTicket: {
-            type: 'string',
-            source: 'meta',
-            meta: 'es_repo_ticket',
-        },
-        pluginURL: {
-            type: 'string',
-            source: 'meta',
-            meta: 'es_plugin_url',
-        },
         usage: {
             type: 'boolean',
             default: false
