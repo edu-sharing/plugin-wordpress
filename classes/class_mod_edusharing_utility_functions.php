@@ -66,7 +66,7 @@ class mod_edusharing_utility_functions
             '" data-width="' . urlencode((string)$attributes['objectWidth']) .
             '" data-height="' . urlencode((string)$attributes['objectHeight']) .
             '" data-container="' . urlencode((string)get_the_ID()) .
-            '" data-version="' . urlencode($attributes['objectVersion']) .
+            '" data-version="' . urlencode((string)($attributes['objectVersion'] ?? '')) .
             '" data-resource="' . urlencode((string)$attributes['resourceId']) .
             '" data-usage="' . urlencode($usage_id) .
             '" data-rs2="' . urlencode("true") .
