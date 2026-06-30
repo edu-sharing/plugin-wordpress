@@ -53,6 +53,11 @@ class esEdit extends Component {
         if(attributes.previewUrl){
             setAttributes( { previewImg: attributes.previewUrl } );
         }
+        //the block is not supported inside FSE templates (post id is the template slug, not a
+        //numeric post id), so do not create tickets/usages there.
+        if(this.isTemplateContext()){
+            return;
+        }
         //fetch the repo ticket to gate the connection state (replaces the deprecated meta attribute source)
         const post_id = wp.data.select("core/editor").getCurrentPostId();
         wp.apiFetch({
@@ -62,6 +67,19 @@ class esEdit extends Component {
         }).catch(() => {
             this.setState({ repoTicket: null, ticketLoaded: true });
         });
+    }
+
+    //detects the WordPress site editor (FSE template/template-part editing), where the current
+    //"post id" is a template slug like "twentytwentyfive//home" instead of a numeric post id.
+    isTemplateContext() {
+        const editor = wp.data.select("core/editor");
+        const postType = editor && editor.getCurrentPostType ? editor.getCurrentPostType() : null;
+        if (postType === 'wp_template' || postType === 'wp_template_part') {
+            return true;
+        }
+        const post_id = editor && editor.getCurrentPostId ? editor.getCurrentPostId() : null;
+        //fallback: template ids are non-numeric and contain a "//" separator
+        return typeof post_id === 'string' && post_id.indexOf('//') !== -1;
     }
 
     componentDidUpdate( prevProps ) {
@@ -156,7 +174,7 @@ class esEdit extends Component {
                 orgWidth: parseInt( width, 10 ),
                 objectTitle: title.toString(),
                 objectCaption: node.description,
-                resourceId: parseInt(resourceId, 10),
+                resourceId: resourceId,
                 mimeType: node.mimetype,
                 mediaType: node.mediatype,
                 hideObj: 'block', //toggles the close-button on the placeholder
@@ -182,6 +200,9 @@ class esEdit extends Component {
 
     //open the repo & get data
     open_repo() {
+        if ( this.isTemplateContext() ) {
+            return;
+        }
         if ( this.state.isEditing ) {
             this.toggleIsEditing();
         }
@@ -220,6 +241,23 @@ class esEdit extends Component {
 
         const currentWidth = objectWidth;
         const currentHeight = objectHeight;
+
+        //the block is not supported inside FSE templates: the editor post id is the template
+        //slug, not a numeric post id, so usages would be created against the wrong container and
+        //the generated resourceId would not persist. Show a hint instead of allowing insertion.
+        if ( this.isTemplateContext() ) {
+            return (
+                <Placeholder
+                    className='es-placeholder'
+                    icon={ <BlockIcon icon={ edusharing_icon } /> }
+                    label="Edusharing"
+                >
+                    <p className='es-placeholder'>
+                        {__('Der edu-sharing-Block wird in Vorlagen nicht unterstützt — bitte in einem Beitrag oder einer Seite verwenden.', 'edusharing')}
+                    </p>
+                </Placeholder>
+            );
+        }
 
         const es_placeholder = (
             <Placeholder

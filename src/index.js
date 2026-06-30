@@ -85,7 +85,7 @@ registerBlockType( 'es/edusharing-block', {
             type: 'string',
         },
         resourceId: {
-            type: 'integer',
+            type: 'string',
         },
         hideObj: {
             type: 'string',
