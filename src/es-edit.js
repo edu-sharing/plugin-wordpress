@@ -187,6 +187,13 @@ class esEdit extends Component {
                 '?post_id=' + post_id,
         }).then(data => {
             repoTicket = data;
+            // The getTicket endpoint only writes es_repo_ticket to the DB server-side; that does
+            // not sync back into the editor. Reflect the ticket into the editor's meta store so the
+            // meta-bound `repoTicket` attribute updates and the block renders the object instead of
+            // the "No connection to edu-sharing repository" error.
+            if (repoTicket) {
+                wp.data.dispatch('core/editor').editPost({ meta: { es_repo_ticket: repoTicket } });
+            }
             let url = repoDomain + '/components/search?&applyDirectories=true&reurl=WINDOW&ticket=' + repoTicket;
             window.win = window.open(url);
         });

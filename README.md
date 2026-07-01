@@ -5,7 +5,7 @@ Tags: edu-sharing, OER, Gutenberg
 Requires at least: 5.0
 Tested up to: 5.8.1
 Requires PHP: 7.0
-Stable tag: 1.1
+Stable tag: 2.1.1
 License: GPLv3 or later
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -54,3 +54,6 @@ This is the first release of this plugin.
 
 = 1.1 =
 Getting the repoTicket correctly.
+
+= 2.1.1 =
+Bug fixes: serve rendered preview images as raw bytes instead of JSON-serialized data, correct the signing-algorithm selection, fix preview request parameter casing (containerId/usageId), reflect the repo ticket into the editor so blocks render, and add null-safety around object version and HTTP response handling.

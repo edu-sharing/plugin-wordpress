@@ -63,6 +63,7 @@ class class_mod_edusharing_service
      */
     public function test_connection(): void {
         $this->authhelper->base->verifyCompatibility();
+        $this->get_ticket();
     }
 
     /**
@@ -229,7 +230,7 @@ class class_mod_edusharing_service
             repoId: get_option('es_repo_appid'),
             version: $version
         );
-        $securednode->previewUrl = '/wp-json/edusharing/v1/preview/?nodeId=' . $node_id . '&version=' . $version . '&resourceId=' . $resource_id . '&container_id=' . $container_id . '&usage_id=' . $usage_id;
+        $securednode->previewUrl = '/wp-json/edusharing/v1/preview/?nodeId=' . $node_id . '&version=' . $version . '&resourceId=' . $resource_id . '&containerId=' . $container_id . '&usageId=' . $usage_id;
         return $securednode;
     }
 

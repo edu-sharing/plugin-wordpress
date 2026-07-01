@@ -95,11 +95,14 @@ function edusharing_preview(WP_REST_Request $request) {
         usageId    : $request->get_param('usageId')
     );
     $preview = $service->get_preview_image($usage);
-    $binary = $preview->content;
-    $headers = [
-        'Content-Type' => $preview->info['content_type']
-    ];
-    return new WP_REST_Response($binary, 200, $headers);
+    // The body is raw image bytes, so it must bypass the REST server's JSON
+    // serialization. Send headers and echo the binary directly, then exit.
+    if (!headers_sent()) {
+        header('Content-Type: ' . $preview->info['content_type']);
+        header('Content-Length: ' . strlen($preview->content));
+    }
+    echo $preview->content;
+    exit();
 }
 
 /**
