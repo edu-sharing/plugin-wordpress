@@ -1,6 +1,6 @@
 {
   "name": "edusharing",
-  "version": "1.0.0",
+  "version": "2.1.2",
   "description": "Edu-Sharing wordpress plugin",
   "main": "block.js",
   "dependencies": {

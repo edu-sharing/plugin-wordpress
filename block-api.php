@@ -18,6 +18,10 @@ function setUsage(WP_REST_Request $request) {
     $objectUrl = $request->get_param( 'objectUrl' );
     $objectVersion = $request->get_param( 'objectVersion' );
     $resourceId = $request->get_param( 'resourceId' );
+    $postTitle = $request->get_param( 'postTitle' );
+    if ( empty( $postTitle ) ) {
+        $postTitle = get_the_title( $post_ID );
+    }
 
     $eduService = new class_mod_edusharing_service();
     $utils = new mod_edusharing_utility_functions();
@@ -26,7 +30,8 @@ function setUsage(WP_REST_Request $request) {
             containerId: $post_ID,
             resourceId: $resourceId,
             nodeId: $utils->get_object_id_from_url($objectUrl),
-            nodeVersion: $objectVersion
+            nodeVersion: $objectVersion,
+            postTitle: $postTitle
         );
     } catch (Exception $exception) {
         error_log($exception->getMessage());

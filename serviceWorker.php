@@ -20,7 +20,7 @@ try {
 
     // WordPress HTTP API instead of Moodle curl
     $response = wp_remote_get(
-        $repositoryurl . '/web-components/rendering-service-amd/edu-service-worker.js',
+        $repositoryurl . '/web-components/rendering-service/edu-service-worker.js',
         [
             'timeout'     => 15,
             'redirection' => 3,

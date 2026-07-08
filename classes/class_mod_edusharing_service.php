@@ -140,18 +140,19 @@ class class_mod_edusharing_service
      * @param string $nodeId
      * @param string $nodeVersion
      * @param string|null $ticket
+     * @param string|null $postTitle
      * @return Usage
      * @throws AppAuthException
      * @throws JsonException
-     * @throws MissingRightsException
      */
-    public function create_usage(string $containerId, string $resourceId, string $nodeId, string $nodeVersion, ?string $ticket = null): Usage {
+    public function create_usage(string $containerId, string $resourceId, string $nodeId, string $nodeVersion, ?string $ticket = null, ?string $postTitle = null): Usage {
         return $this->nodehelper->createUsage(
             !empty($ticket) ? $ticket : $this->get_ticket(),
             $containerId,
             $resourceId,
             $nodeId,
-            $nodeVersion
+            $nodeVersion,
+            $postTitle
         );
     }
 

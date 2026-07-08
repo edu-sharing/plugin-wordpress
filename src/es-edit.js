@@ -156,13 +156,14 @@ class esEdit extends Component {
             setAttributes(nodeAttributes);
 
             //set new usage
+            const postTitle = wp.data.select("core/editor").getEditedPostAttribute('title');
             wp.apiFetch({
                 path: 'edusharing/v1/setUsage/' +
                     '?post_id=' + post_id +
-                    '&post_id=' + post_id +
                     '&objectUrl=' + url +
                     '&objectVersion=' + version +
-                    '&resourceId=' + resourceId,
+                    '&resourceId=' + resourceId +
+                    '&postTitle=' + encodeURIComponent(postTitle ?? ''),
             }).then(data => {
             });
 
