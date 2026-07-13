@@ -17,7 +17,7 @@ use EduSharingApiClient\NodeDeletedException;
 require_once(plugin_dir_path(__FILE__) . '/../eduSharingAutoloader.php');
 require_once(plugin_dir_path(__FILE__) . 'class_mod_edusharing_wp_curl_handler.php');
 require_once(plugin_dir_path(__FILE__) . 'class_mod_edusharing_utility_functions.php');
-require_once(plugin_dir_path(__FILE__) . 'class_mod_edusharing_wp_signature_handler.php');
+require_once(plugin_dir_path(__FILE__) . 'class_mod_edusharing_wp_about_api_cache_handler.php');
 
 class class_mod_edusharing_service
 {
@@ -55,7 +55,7 @@ class class_mod_edusharing_service
             )
         );
         $this->nodehelper = new EduSharingNodeHelper($baseHelper, $nodeconfig);
-        $baseHelper->registerSignatureHandler(new class_mod_edusharing_wp_signature_handler($this->nodehelper));
+        $baseHelper->registerAboutApiCacheHandler(new class_mod_edusharing_wp_about_api_cache_handler($this->nodehelper));
     }
 
     /**
@@ -185,7 +185,7 @@ class class_mod_edusharing_service
      * @throws Exception
      */
     public function get_rendering_2_url(): string {
-        $about = $this->nodehelper->base->getAbout();
+        $about = $this->nodehelper->base->getAboutCached();
         if (isset($about['renderingService2']['url'])) {
             return $about['renderingService2']['url'];
         }
@@ -196,20 +196,10 @@ class class_mod_edusharing_service
      * @return bool
      */
     public function has_rendering_2(): bool {
-        if (!session_id() && !headers_sent()) {
-            session_start();
-        }
-
-        if (isset($_SESSION['edusharing_rendering2'])) {
-            return (bool)$_SESSION['edusharing_rendering2'];
-        }
-
         try {
             $this->get_rendering_2_url();
-            $_SESSION['edusharing_rendering2'] = 1;
             return true;
         } catch (Exception) {
-            $_SESSION['edusharing_rendering2'] = 0;
             return false;
         }
     }
@@ -245,6 +235,6 @@ class class_mod_edusharing_service
      * @return string
      */
     public function get_signing_algorithm(): string {
-        return $this->nodehelper->base->signatureHandler->getAlgorithm();
+        return $this->nodehelper->base->getAlgorithm();
     }
 }
