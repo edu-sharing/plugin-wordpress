@@ -5,7 +5,7 @@ Tags: edu-sharing, OER, Gutenberg
 Requires at least: 6.6
 Tested up to: 5.8.1
 Requires PHP: 8.3
-Stable tag: 2.1.3
+Stable tag: 2.1.4
 License: GPLv3 or later
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -68,3 +68,6 @@ Bug fixes: serve rendered preview images as raw bytes instead of JSON-serialized
 
 = 2.1.3 =
 Bug fixes: fall back to `esguest` when the guest ID is empty (previously caused "Not Found" on connection test), and apply the guest option only to visitors who are not logged in. Now requires WordPress 6.6 or later and PHP 8.3 or later; build tooling updated.
+
+= 2.1.4 =
+Security fixes: the editor's repository ticket is no longer stored in post meta (it was publicly readable via the REST API) and previously stored tickets are removed; the metadata import and repository registration forms are protected against CSRF and escape their output; the frontend script only loads objects from the site's own proxy endpoint; the block's `align` attribute is restricted to known values.

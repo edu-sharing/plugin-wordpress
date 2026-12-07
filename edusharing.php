@@ -3,7 +3,7 @@
 /**
  * Plugin Name: Edusharing
  * Description: Adds a Edusharing-Block to the Gutenberg-Editor
- * Version:     2.1.3
+ * Version:     2.1.4
  * Author:      metaVentis GmbH
  * Author URI:  http://metaventis.com
  * Requires at least: 6.6
@@ -43,7 +43,7 @@ function custom_scripts() {
     wp_add_inline_script('es-rendering-service-env', $inlineEnv, 'before');
     wp_enqueue_script('es-rendering-service-env');
 
-    wp_register_script( 'edu', plugins_url('/edu.js', __FILE__), array('jquery'));
+    wp_register_script( 'edu', plugins_url('/edu.js', __FILE__), array('jquery'), filemtime(plugin_dir_path(__FILE__) . 'edu.js'));
     wp_enqueue_script( 'edu' );
 }
 add_action('wp_enqueue_scripts', 'custom_scripts');
@@ -120,11 +120,8 @@ function es_register_meta() {
         'single' => true,
         'type' => 'string',
     ) );
-    register_meta( 'post', 'es_repo_ticket', array(
-        'show_in_rest' => true,
-        'single' => true,
-        'type' => 'string',
-    ) );
+    // The repository ticket is deliberately NOT registered as post meta: REST-exposed meta is
+    // readable by anyone for published posts, and the ticket is a login session for the repository.
     register_meta( 'post', 'es_plugin_url', array(
         'show_in_rest' => true,
         'single' => true,
@@ -132,6 +129,16 @@ function es_register_meta() {
     ) );
 }
 add_action( 'rest_api_init', 'es_register_meta' );
+
+// One-time cleanup: versions before 2.1.4 stored the editor's repository ticket in post meta,
+// where it was publicly readable via the REST API. Remove all stored tickets.
+function es_upgrade_remove_stored_tickets() {
+    if ( version_compare( (string) get_option( 'es_db_version', '0' ), '2.1.4', '<' ) ) {
+        delete_post_meta_by_key( 'es_repo_ticket' );
+        update_option( 'es_db_version', '2.1.4' );
+    }
+}
+add_action( 'init', 'es_upgrade_remove_stored_tickets' );
 
 function fill_post_meta($post_ID, $post) {
     update_post_meta( $post_ID, 'es_repo_domain', get_option('es_repo_url') );
@@ -184,7 +191,9 @@ function es_render_callback($attributes) {
     $has_rendering2 = $service->has_rendering_2();
     $post_ID = get_the_ID();
     $mediaType = $attributes['mediaType'];
-    $align = $attributes['align'] ?? "";
+    $align = $attributes['align'] ?? '';
+    // Block attributes are user-controlled (Contributors can write them): only allow known values.
+    $align = in_array($align, ['left', 'right', 'center', 'wide', 'full'], true) ? $align : '';
     //check for data then generate the inline-html
     if ($attributes['nodeID']){
         // Ensure that user exists in repository.
@@ -213,34 +222,34 @@ function es_render_callback($attributes) {
             return $utils->get_rendering2_content($attributes);
         }
         $nonce = wp_create_nonce( 'wp_rest' );
-        $inline = '<div class="eduContainer" data-type="esObject" data-url="' . get_site_url() .
-            '/wp-json/edusharing/v1/proxy/';
-        $inline .= '?_wpnonce=' . $nonce;
-        $inline .= '&width=' . urlencode($attributes['objectWidth']);
-        $inline .= '&height=' . urlencode($attributes['objectHeight']);
-        $inline .= '&nodeId=' . urlencode($attributes['nodeID']);
-        $inline .= '&nodeVersion=' . urlencode($attributes['objectVersion']);
-        $inline .= '&resourceId=' . urlencode($attributes['resourceId']);
-        $inline .= '&containerId=' . urlencode(get_the_ID());
+        $dataUrl = get_site_url() . '/wp-json/edusharing/v1/proxy/';
+        $dataUrl .= '?_wpnonce=' . $nonce;
+        $dataUrl .= '&width=' . urlencode($attributes['objectWidth']);
+        $dataUrl .= '&height=' . urlencode($attributes['objectHeight']);
+        $dataUrl .= '&nodeId=' . urlencode($attributes['nodeID']);
+        $dataUrl .= '&nodeVersion=' . urlencode($attributes['objectVersion']);
+        $dataUrl .= '&resourceId=' . urlencode($attributes['resourceId']);
+        $dataUrl .= '&containerId=' . urlencode(get_the_ID());
         // only relevant for saved search
         if ($mediaType == 'saved_search') {
-            $inline .= '&maxItems=' . urlencode($attributes['maxItems']);
-            $inline .= '&sortBy=' . urlencode($attributes['sortBy']);
-            $inline .= '&sortAscending=' . urlencode('false');
-            $inline .= '&view=' . urlencode($attributes['view']);
+            $dataUrl .= '&maxItems=' . urlencode($attributes['maxItems']);
+            $dataUrl .= '&sortBy=' . urlencode($attributes['sortBy']);
+            $dataUrl .= '&sortAscending=' . urlencode('false');
+            $dataUrl .= '&view=' . urlencode($attributes['view']);
         }
-        $inline .= '"><div class="edusharing_spinner_inner"><div class="edusharing_spinner1"></div></div>' .
+        $inline = '<div class="eduContainer" data-type="esObject" data-url="' . esc_attr($dataUrl) . '">' .
+            '<div class="edusharing_spinner_inner"><div class="edusharing_spinner1"></div></div>' .
             '<div class="edusharing_spinner_inner"><div class="edusharing_spinner2"></div></div>'.
             '<div class="edusharing_spinner_inner"><div class="edusharing_spinner3"></div></div>'.
             'edu sharing object</div>';
 
         if($mediaType == 'link' || $mediaType == 'file-pdf'){
             return '<div class="eduObject">
-                <div class="esLink '.$align.'">'.$inline.'</div>
+                <div class="esLink '.esc_attr($align).'">'.$inline.'</div>
             </div>';
         }
         return '<div class="eduObject">
-                <div class="'.$align.'">'.$inline.'</div>
+                <div class="'.esc_attr($align).'">'.$inline.'</div>
             </div>';
     }
     return false;

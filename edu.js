@@ -94,12 +94,29 @@
             });
     }
 
+    // data-type/data-url can also come from post HTML written by Contributors (data-* attributes pass
+    // kses), so only ever load from this site's own edu-sharing proxy endpoint.
+    function isAllowedProxyUrl(url) {
+        try {
+            const parsed = new URL(url, window.location.href);
+            return parsed.origin === window.location.origin
+                && parsed.pathname.endsWith('/wp-json/edusharing/v1/proxy/');
+        } catch (e) {
+            return false;
+        }
+    }
+
     function renderEsObject(esObject, wrapper) {
         if (esObject.attr("data-rs2")) {
             renderEsObjectRs2(esObject);
             return;
         }
         var url = esObject.attr("data-url");
+        if (!url || !isAllowedProxyUrl(url)) {
+            esObject.removeAttr("data-type");
+            window.console.warn('edu-sharing: ignoring object with an unexpected data-url', url);
+            return;
+        }
         let width = 'auto';
         const urlParams = new URLSearchParams(url);
         if(urlParams.get('width')){
@@ -107,13 +124,17 @@
         }
         if (typeof wrapper == 'undefined')
             var wrapper = esObject.parent();
-        jquery.get(url, function (data) {
+        // The proxy endpoint returns the snippet as a JSON-encoded string; dataType 'json' stops jQuery
+        // from guessing the type (and e.g. evaluating a script response).
+        jquery.ajax({url: url, dataType: 'json', success: function (data) {
+            if (typeof data !== 'string')
+                return;
             wrapper.html('').append(data).css({display: 'none', height: 'auto', width: 'auto'}).fadeIn('slow', 'linear');
             if (data.toLowerCase().indexOf('data-view="lock"') >= 0)
                 setTimeout(function () {
                     renderEsObject(esObject, wrapper);
                 }, 1111);
-        });
+        }});
         esObject.removeAttr("data-type");
     }
 

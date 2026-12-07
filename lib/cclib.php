@@ -20,10 +20,11 @@ function edusharing_import_metadata($metadataurl){
 
         $properties = wp_remote_retrieve_body( wp_remote_get( $metadataurl ) );
 
-        if ($xml->loadXML($properties) == false) {
-            echo ('<p style="background: #FF8170">could not load ' . $metadataurl .
+        // loadXML('') throws a ValueError on PHP 8, so check for an empty body first.
+        if ($properties === '' || $xml->loadXML($properties) == false) {
+            echo ('<p style="background: #FF8170">could not load ' . esc_html($metadataurl) .
                     ' please check url') . "<br></p>";
-            echo get_form($metadataurl);
+            echo get_form();
             return false;
         }
 
@@ -37,14 +38,24 @@ function edusharing_import_metadata($metadataurl){
                 continue;
             }
             if ($entry->getAttribute('key') == 'usagewebservice_wsdl'){
-                update_option('es_repo_url', substr_replace($entry->nodeValue,'', -20));
+                $repoUrl = esc_url_raw(substr_replace($entry->nodeValue, '', -20), ['http', 'https']);
+                if ($repoUrl !== '') {
+                    update_option('es_repo_url', $repoUrl);
+                }
             }
-            update_option($optionKey, $entry->nodeValue);
+            $value = $entry->nodeValue;
+            if ($optionKey === 'es_repo_url') {
+                $value = esc_url_raw($value, ['http', 'https']);
+                if ($value === '') {
+                    continue;
+                }
+            }
+            update_option($optionKey, $value);
         }
         echo '<h3 class="edu_success">Import successful. Please reload your settings page.</h3>';
         return true;
-    } catch (Exception $e) {
-        echo '<h3 class="edu_error">'.$e->getMessage().'</h3>';
+    } catch (Throwable $e) {
+        echo '<h3 class="edu_error">' . esc_html($e->getMessage()) . '</h3>';
         return false;
     }
 }

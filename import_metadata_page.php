@@ -69,16 +69,25 @@ function es_import_metadata_page() {
     }
 
     if(isset($_POST['repoReg'])){
-        $auth = base64_encode( sanitize_text_field($_POST['repoAdmin']) . ':' . $_POST['repoPwd']);
+        check_admin_referer('es_register_repo', 'es_register_nonce');
+        $repoAdmin = sanitize_text_field(wp_unslash($_POST['repoAdmin'] ?? ''));
+        $repoPwd   = (string) wp_unslash($_POST['repoPwd'] ?? '');
+        $auth = base64_encode($repoAdmin . ':' . $repoPwd);
         callRepo($auth);
         exit();
     }
 
     if (isset($_POST['mdataurl'])) {
-        if (strpos($_POST['mdataurl'], '&external=true') === false){
-            edusharing_import_metadata($_POST['mdataurl'].'&external=true');
-        }else{
-            edusharing_import_metadata($_POST['mdataurl']);
+        check_admin_referer('es_import_metadata', 'es_import_nonce');
+        $metadataurl = esc_url_raw(trim(wp_unslash($_POST['mdataurl'])), ['http', 'https']);
+        if ($metadataurl === '') {
+            echo '<h3 class="edu_error">Please enter a valid http(s) URL for the metadata endpoint.</h3>';
+            echo get_form();
+        } else {
+            if (strpos($metadataurl, '&external=true') === false) {
+                $metadataurl .= '&external=true';
+            }
+            edusharing_import_metadata($metadataurl);
         }
         echo getRepoForm();
         exit();
@@ -124,6 +133,7 @@ function getRepoForm(){
     if (!empty($repo_url)){
         return '
             <form class="repo-reg" method="post">
+                ' . wp_nonce_field('es_register_repo', 'es_register_nonce', true, false) . '
                 <h3>Try to register the edu-sharing WordPress-plugin with a repository:</h3>
                 <p>If your WordPress is behind a proxy-server, this might not work and you have to register the plugin manually.</p>
                 <div class="edu_metadata">
@@ -153,6 +163,7 @@ function getRepoForm(){
 function get_form() {
     return '
         <form method="post" name="mdform">
+            ' . wp_nonce_field('es_import_metadata', 'es_import_nonce', true, false) . '
             <h3>Enter your metadata endpoint here:</h3>
             <p>Hint: Just click on the example to copy it into the input-field.</p>
             <div class="edu_metadata">                

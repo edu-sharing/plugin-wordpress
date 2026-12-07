@@ -75,16 +75,14 @@ add_action('rest_api_init', function () {
     ));
 });
 function getTicket(WP_REST_Request $request) {
-    $post_ID = $request->get_param( 'post_id' );
+    // The ticket is only returned to the requesting editor; it is never persisted (see es_register_meta).
     $eduService = new class_mod_edusharing_service();
     try {
         $repoTicket = $eduService->get_ticket();
     } catch (Exception $exception) {
         error_log('Could not fetch ES Ticket: ' . $exception->getMessage());
-        error_log(print_r($exception, true));
         return '';
     }
-    update_post_meta( $post_ID, 'es_repo_ticket', $repoTicket );
     return $repoTicket;
 }
 
