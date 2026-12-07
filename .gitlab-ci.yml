@@ -37,6 +37,12 @@ variables:
   # apiClient is a submodule; check out the exact pinned commit so the zip for
   # a given tag is always identical.
   GIT_SUBMODULE_STRATEGY: recursive
+  # Always start from a fresh clone instead of reusing the runner's workspace.
+  # The pre-2.1.3 pipeline deleted .git/ at the end of its job, which left an
+  # apiClient/ folder whose gitlink points nowhere; with the default "fetch"
+  # strategy the runner's own submodule step then fails with
+  # "fatal: not a git repository: apiClient/../.git/modules/apiClient".
+  GIT_STRATEGY: clone
 
 # ---------------------------------------------------------------------------
 # Shared building blocks
