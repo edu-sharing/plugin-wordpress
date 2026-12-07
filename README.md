@@ -42,6 +42,12 @@ You find our latest releases on our [github repository](https://github.com/edu-s
 
 If you plan to contribute on a regular basis, please visit our [community site](http://edu-sharing-network.org/?lang=en).
 
+## Development
+
+The compiled block assets (`build/`) are not part of the repository. After cloning (with `git clone --recurse-submodules`, or `git submodule update --init` afterwards), run `npm run deps && npm run build` (or `npm run start` while developing) before using the plugin from the checkout.
+
+Releases are built by the GitLab pipeline: bump the version in `edusharing.php`, `package.json` and `Stable tag` above, add a changelog section for it below, merge to `master` and push a tag with the version number (e.g. `2.1.4`). The pipeline builds the plugin zip and publishes it as a GitLab release.
+
 ## License
 
 Code is under the [GNU GENERAL PUBLIC LICENSE v3](./LICENSE).

@@ -20,7 +20,7 @@
     "plugin-zip": "wp-scripts plugin-zip"
   },
   "files": ["apiClient/src/EduSharing","build","classes","css","img","languages","lib","block-api.php", "edu.js",
-    "edusharing.php","eduSharingAutoloader.php","import_metadata_page.php","optionsPage.php", "proxy-api.php","README.md"],
+    "edusharing.php","eduSharingAutoloader.php","import_metadata_page.php","optionsPage.php", "proxy-api.php","serviceWorker.php","README.md"],
   "author": "metaventis",
   "license": "ISC"
 }

@@ -21,3 +21,6 @@ yarn-error.log*
 
 .idea
 /wp-cli.phar
+
+# compiled block assets, built by `npm run build` and in CI
+/build
