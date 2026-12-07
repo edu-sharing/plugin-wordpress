@@ -162,12 +162,12 @@ class class_mod_edusharing_service
      * @throws JsonException
      */
     public function get_node_by_usage(Usage $usage, array $renderparams): array {
-        return $this->nodehelper->getNodeByUsage(
+        return $this->as_viewer(fn(?string $userId) => $this->nodehelper->getNodeByUsage(
             $usage,
             DisplayMode::INLINE,
             $renderparams,
-            $this->utils->get_auth_key()
-        );
+            $userId
+        ));
     }
 
     /**
@@ -176,7 +176,27 @@ class class_mod_edusharing_service
      * @throws JsonException
      */
     public function get_usage_redirect_url(Usage $usage, array $params): string {
-        return $this->nodehelper->getRedirectUrl('content', $usage, $params, $this->utils->get_auth_key());
+        return $this->as_viewer(fn(?string $userId) => $this->nodehelper->getRedirectUrl('content', $usage, $params, $userId));
+    }
+
+    /**
+     * Makes a usage-signed request for the current user, or without a user if the repository
+     * does not know the user. The usage grants access to its object; the user only adds their own
+     * rights. Most WordPress users have no account in the repository (only those who opened its
+     * search get one), and for them the repository answers 404, as for a deleted object: the
+     * request is then repeated without a user, which a deleted object answers with 404 as well.
+     *
+     * @template T
+     * @param callable(?string): T $request
+     * @return T
+     * @throws NodeDeletedException if the object is deleted
+     */
+    private function as_viewer(callable $request): mixed {
+        try {
+            return $request($this->utils->get_auth_key());
+        } catch (NodeDeletedException $exception) {
+            return $request(null);
+        }
     }
 
     /**
@@ -234,7 +254,7 @@ class class_mod_edusharing_service
      * @throws Exception
      */
     public function get_secured_node_by_usage(Usage $usage): SecuredNode {
-        $securednode = $this->nodehelper->getSecuredNodeByUsage($usage, $this->utils->get_auth_key());
+        $securednode = $this->as_viewer(fn(?string $userId) => $this->nodehelper->getSecuredNodeByUsage($usage, $userId));
         $securednode->previewUrl = '/wp-json/edusharing/v1/preview/?nodeId=' . rawurlencode($usage->nodeId)
             . '&version=' . rawurlencode((string)$usage->nodeVersion)
             . '&resourceId=' . rawurlencode($usage->resourceId)
