@@ -36,6 +36,15 @@ class mod_edusharing_utility_functions
         return $user->user_login;
     }
 
+    /**
+     * Whether a node ID (from block attributes, which Contributors can write) has the form of an
+     * edu-sharing node ID. It is put into the paths of the repository's REST URLs, so it must not
+     * hold `/`, `.`, `?`, `#`, `%` or whitespace.
+     */
+    public static function is_valid_node_id(string $nodeId): bool {
+        return preg_match('/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/D', $nodeId) === 1;
+    }
+
     public function get_object_id_from_url(string $url): string {
         $objectid = parse_url($url, PHP_URL_PATH);
         if ($objectid === false) {

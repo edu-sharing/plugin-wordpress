@@ -62,14 +62,16 @@ class mod_edusharing_post_usages
         }
     }
 
+    /** The block's node ID, or '' if it has none, or none of the form of a node ID. */
     private function node_id_of(array $attrs): string {
+        $nodeId = '';
         if (!empty($attrs['objectUrl'])) {
             $nodeId = $this->utils->get_object_id_from_url((string)$attrs['objectUrl']);
-            if ($nodeId !== '') {
-                return $nodeId;
-            }
         }
-        return (string)($attrs['nodeID'] ?? '');
+        if ($nodeId === '') {
+            $nodeId = (string)($attrs['nodeID'] ?? '');
+        }
+        return mod_edusharing_utility_functions::is_valid_node_id($nodeId) ? $nodeId : '';
     }
 
     /**

@@ -78,11 +78,20 @@ function edusharing_preview(WP_REST_Request $request) {
         error_log($exception->getMessage());
         return new WP_Error('edusharing_preview_failed', 'No preview', ['status' => 404]);
     }
+    // The response is served from the WordPress origin: only pass on an image type, never e.g.
+    // text/html from the repository, and keep an SVG opened directly from running scripts.
+    $contentType = strtolower(trim(explode(';', (string)($preview->info['content_type'] ?? ''))[0]));
+    if (!preg_match('#^image/[a-z0-9.+-]+$#', $contentType)) {
+        error_log('edu-sharing: preview of ' . $request->get_param('nodeId') . ' has no image type: ' . $contentType);
+        return new WP_Error('edusharing_preview_failed', 'No preview', ['status' => 404]);
+    }
     // The body is raw image bytes, so it must bypass the REST server's JSON
     // serialization. Send headers and echo the binary directly, then exit.
     if (!headers_sent()) {
-        header('Content-Type: ' . $preview->info['content_type']);
+        header('Content-Type: ' . $contentType);
         header('Content-Length: ' . strlen($preview->content));
+        header('X-Content-Type-Options: nosniff');
+        header("Content-Security-Policy: default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox");
     }
     echo $preview->content;
     exit();

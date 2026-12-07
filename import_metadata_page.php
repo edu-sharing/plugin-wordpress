@@ -44,12 +44,14 @@ function es_test_metadata_page() {
     <h3>Status:</h3>
     <hr>
     <?php
-        $service = new class_mod_edusharing_service();
         try {
+            $service = new class_mod_edusharing_service();
             $service->test_connection();
             echo "Connection is valid 🥳";
-        } catch (Exception $e) {
-            echo "Error: <pre>". print_r($e, true) . "</pre>";
+        } catch (Throwable $e) {
+            // The message only: the whole exception would show its trace and arguments (keys,
+            // tickets), and none of it is escaped.
+            echo "Error: <pre>" . esc_html(get_class($e) . ': ' . $e->getMessage()) . "</pre>";
         }
     ?>
 <?php
@@ -180,6 +182,6 @@ function get_form() {
                 </div>
             </div>
         </form>
-        <p>To export the edu-sharing plugin metadata use the following url: <a class="edu_export" target="_blank" href="' . home_url() . '/?feed=edusharing_metadata">' . home_url() . '/?feed=edusharing_metadata</a></p>';
+        <p>To export the edu-sharing plugin metadata use the following url: <a class="edu_export" target="_blank" href="' . esc_url(home_url('/?feed=edusharing_metadata')) . '">' . esc_html(home_url('/?feed=edusharing_metadata')) . '</a></p>';
 }
 

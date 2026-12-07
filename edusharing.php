@@ -214,6 +214,9 @@ function es_render_object($attributes) {
         // A block without an object yet.
         return false;
     }
+    if (!mod_edusharing_utility_functions::is_valid_node_id((string)$attributes['nodeID'])) {
+        throw new Exception('invalid node ID');
+    }
     $service = new class_mod_edusharing_service();
     $has_rendering2 = $service->has_rendering_2();
     $post_ID = get_the_ID();
