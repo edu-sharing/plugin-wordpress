@@ -18,8 +18,8 @@ class mod_edusharing_utility_functions
             return $SESSION -> edusharing_sso[$eduauthparamnameuserid];
         }
 
-        if (!empty(get_option('es_guest_option')) || empty($user->ID)) {
-            return get_option('es_guest_id', 'esguest');
+        if (empty($user->ID)) {
+            return get_option('es_guest_id') ?: 'esguest';
         }
 
         $eduauthkey = get_option('es_auth_key');

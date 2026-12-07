@@ -2,10 +2,10 @@
 Contributors: edusharing
 Donate link: https://edu-sharing.com/
 Tags: edu-sharing, OER, Gutenberg
-Requires at least: 5.0
+Requires at least: 6.6
 Tested up to: 5.8.1
-Requires PHP: 7.0
-Stable tag: 2.1.1
+Requires PHP: 8.3
+Stable tag: 2.1.3
 License: GPLv3 or later
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -14,7 +14,7 @@ Using the edu-sharing resource allows you to either pick content from the reposi
 repository.
 
 ## Requirements
-This version of the plugin requires wordpress 6.5 or later.
+This version of the plugin requires wordpress 6.6 or later.
 
 ### Installation
 
@@ -22,6 +22,8 @@ After activating the plugin connect it to an edu-sharing repository (settings ->
 Then register your wordpress-site in your edu-sharing repository (admin-tools -> applications).
 
 f this fails, you can manually register it in the repository by registering the url `https://example.com/wp-content/plugins/edusharing/metadata.php`
+
+The guest option only applies to visitors who are not logged in: they access the repository with the configured guest ID (default `esguest`). Logged-in users always use their own account. This differs from the Moodle plugin, where the guest option maps all users to the guest account.
 
 Please note that this module requires special wp-json routes and for this, your permalink setting should not be "plain". Please refer to https://stackoverflow.com/questions/67516056/wordpress-rest-api-add-action-rest-api-init-callback-does-not-call-the-cal.
 
@@ -57,3 +59,6 @@ Getting the repoTicket correctly.
 
 = 2.1.1 =
 Bug fixes: serve rendered preview images as raw bytes instead of JSON-serialized data, correct the signing-algorithm selection, fix preview request parameter casing (containerId/usageId), reflect the repo ticket into the editor so blocks render, and add null-safety around object version and HTTP response handling.
+
+= 2.1.3 =
+Bug fixes: fall back to `esguest` when the guest ID is empty (previously caused "Not Found" on connection test), and apply the guest option only to visitors who are not logged in. Now requires WordPress 6.6 or later and PHP 8.3 or later; build tooling updated.

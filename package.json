@@ -1,13 +1,13 @@
 {
   "name": "edusharing",
-  "version": "2.1.2",
+  "version": "2.1.3",
   "description": "Edu-Sharing wordpress plugin",
   "main": "block.js",
   "dependencies": {
     "@wordpress/components": "~26.0.6"
   },
   "devDependencies": {
-    "@wordpress/scripts": "~26.19.0"
+    "@wordpress/scripts": "~37.3.0"
   },
   "scripts": {
     "deps": "npm i --legacy-peer-deps",

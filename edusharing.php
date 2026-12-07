@@ -3,9 +3,11 @@
 /**
  * Plugin Name: Edusharing
  * Description: Adds a Edusharing-Block to the Gutenberg-Editor
- * Version:     2.1.2
+ * Version:     2.1.3
  * Author:      metaVentis GmbH
  * Author URI:  http://metaventis.com
+ * Requires at least: 6.6
+ * Requires PHP: 8.3
  * Text Domain: edusharing
  * Domain Path: /languages
  * License:     GNU GPL v3 or later
