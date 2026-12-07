@@ -32,6 +32,11 @@ function edusharing_import_metadata($metadataurl){
         $xml->formatOutput = true;
         $entrys = $xml->getElementsByTagName('entry');
         foreach ($entrys as $entry) {
+            if ($entry->getAttribute('key') === 'host') {
+                // The repository's own host. es_repo_host is WordPress's address, which the
+                // registration sends to the repository as this app's host.
+                continue;
+            }
             $optionKey = 'es_repo_' . $entry->getAttribute('key');
             if (get_option($optionKey) === false) {
                 // Not defined as an option; we don't need this value.

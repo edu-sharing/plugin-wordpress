@@ -5,6 +5,7 @@
 import {
     Button,
     Icon,
+    Notice,
     PanelBody,
     TextareaControl,
     TextControl,
@@ -45,6 +46,38 @@ const fetchTicket = ( refresh = false ) => {
     return ticketPromise;
 };
 
+// The repository's permission to create a usage of a node.
+const PUBLISH_PERMISSION = 'CCPublish';
+
+/** The resource IDs of the edu-sharing blocks in the editor, in document order, by client ID. */
+const resourceIdsInEditor = () => {
+    const editor = wp.data.select( 'core/block-editor' );
+    return editor.getClientIdsWithDescendants()
+        .map( ( clientId ) => editor.getBlock( clientId ) )
+        .filter( ( block ) => block && block.name === 'es/edusharing-block' && block.attributes.resourceId )
+        .map( ( block ) => ( { clientId: block.clientId, resourceId: block.attributes.resourceId } ) );
+};
+
+/**
+ * A resource ID no other block of the post uses: a post holds one usage per block, identified by
+ * the post ID and the block's resource ID.
+ */
+const newResourceId = () => {
+    const postId = wp.data.select( 'core/editor' ).getCurrentPostId();
+    const used = new Set( resourceIdsInEditor().map( ( block ) => block.resourceId ) );
+    let resourceId;
+    do {
+        resourceId = parseInt( String( postId ?? '' ) + ( Math.floor( Math.random() * 90000 ) + 10000 ), 10 );
+    } while ( used.has( resourceId ) );
+    return resourceId;
+};
+
+/** A dimension of the node, or undefined if it has none (e.g. a text file). */
+const dimension = ( value ) => {
+    const number = parseInt( value, 10 );
+    return Number.isNaN( number ) ? undefined : number;
+};
+
 class esEdit extends Component {
     constructor( { attributes } ) {
         super( ...arguments );
@@ -58,6 +91,7 @@ class esEdit extends Component {
             isFocus: '',
             repoTicket: '',
             ticketLoaded: false,
+            applyError: '',
         };
     }
 
@@ -68,6 +102,7 @@ class esEdit extends Component {
         if(attributes.previewUrl){
             setAttributes( { previewImg: attributes.previewUrl } );
         }
+        this.ensureUniqueResourceId();
         fetchTicket().then( ( repoTicket ) => {
             if ( this.mounted ) {
                 this.setState( { repoTicket, ticketLoaded: true } );
@@ -76,6 +111,24 @@ class esEdit extends Component {
     }
 
     componentDidUpdate( prevProps ) {
+    }
+
+    /**
+     * A copy of a block (duplicated, or pasted into the same post) has the original's resource ID
+     * and would share its usage: the copy gets an ID of its own, so that saving creates a usage
+     * for it. The first block in the post keeps the ID.
+     */
+    ensureUniqueResourceId() {
+        const { attributes, setAttributes, clientId } = this.props;
+        if ( ! attributes.resourceId || ! clientId ) {
+            return;
+        }
+        const first = resourceIdsInEditor().find( ( block ) => block.resourceId === attributes.resourceId );
+        if ( first && first.clientId !== clientId ) {
+            // Not an undo step of its own: undoing the duplication removes the copy anyway.
+            wp.data.dispatch( 'core/block-editor' ).__unstableMarkNextChangeAsNotPersistent?.();
+            setAttributes( { resourceId: newResourceId() } );
+        }
     }
 
     componentWillUnmount() {
@@ -113,9 +166,18 @@ class esEdit extends Component {
     listener = (event) => {
         const { attributes, setAttributes } = this.props;
         if (event.data.event === "APPLY_NODE") {
-            const post_id = wp.data.select("core/editor").getCurrentPostId();
             const node = event.data.data;
             win.close();
+            //remove event listener so only this block updates
+            window.removeEventListener('message', this.listener, false );
+            // Saving the post creates the usage, as the user who saves: the repository refuses it
+            // for an object the user may not publish. Say so now instead of taking the object.
+            if ( Array.isArray( node.access ) && ! node.access.includes( PUBLISH_PERMISSION ) ) {
+                this.setState( {
+                    applyError: __( 'Du darfst dieses Objekt nicht veröffentlichen (es fehlt das Veröffentlichungsrecht im Repository). Es wurde nicht eingefügt.', 'edusharing' ),
+                } );
+                return;
+            }
             // The usage of a replaced object is deleted, and the new one created, when the post
             // is saved.
             let height, width;
@@ -134,30 +196,25 @@ class esEdit extends Component {
             if(!title){
                 title = node.properties["cm:name"];
             }
-            //generate hopefully unique resourceID
-            const resourceId = post_id.toString() + (Math.floor(Math.random() * 10000) + 1000);
             //set the attributes from the node object
             const nodeAttributes = {
                 previewImg: node.preview.url,
                 nodeID: node.ref.id,
                 objectUrl: url,
                 objectVersion: version,
-                objectHeight: parseInt( height, 10 ),
-                objectWidth: parseInt( width, 10 ),
-                orgHeight: parseInt( height, 10 ),
-                orgWidth: parseInt( width, 10 ),
+                objectHeight: dimension( height ),
+                objectWidth: dimension( width ),
+                orgHeight: dimension( height ),
+                orgWidth: dimension( width ),
                 objectTitle: title.toString(),
                 objectCaption: node.description,
-                resourceId: parseInt(resourceId, 10),
+                resourceId: newResourceId(),
                 mimeType: node.mimetype,
                 mediaType: node.mediatype,
                 hideObj: 'block', //toggles the close-button on the placeholder
             };
-            window.console.info(nodeAttributes);
+            this.setState( { applyError: '' } );
             setAttributes(nodeAttributes);
-
-            //remove event listener so only this block updates
-            window.removeEventListener('message', this.listener, false );
         }
     }
 
@@ -181,6 +238,21 @@ class esEdit extends Component {
     }
 
     render() {
+        const { applyError } = this.state;
+        if ( ! applyError ) {
+            return this.renderBlock();
+        }
+        return (
+            <React.Fragment>
+                <Notice status="error" className="es-apply-error" onRemove={ () => this.setState( { applyError: '' } ) }>
+                    { applyError }
+                </Notice>
+                { this.renderBlock() }
+            </React.Fragment>
+        );
+    }
+
+    renderBlock() {
         const {isEditing, repoTicket, ticketLoaded} = this.state;
         const {
             attributes,

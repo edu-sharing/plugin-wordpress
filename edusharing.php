@@ -196,6 +196,33 @@ function es_object_notice(): string {
         . '</div></div>';
 }
 
+/**
+ * The object as a figure with the block's alignment (the theme's align classes) and its caption.
+ * The width is the object's, so that a floated or centred object keeps its caption below it.
+ */
+function es_object_figure(string $object, array $attributes, string $align): string {
+    static $styled = false;
+    if (!$styled) {
+        // :where() keeps the browser's figure margins off without outweighing the theme's
+        // alignment rules (e.g. .aligncenter's auto margins).
+        wp_register_style('es-object-figure', false, [], null);
+        wp_enqueue_style('es-object-figure');
+        wp_add_inline_style('es-object-figure', ':where(figure.eduObject){margin-left:0;margin-right:0;max-width:100%;}');
+        $styled = true;
+    }
+    $classes = ['eduObject', 'wp-block-es-edusharing-block'];
+    if ($align !== '') {
+        $classes[] = 'align' . $align;
+    }
+    $width = (int)($attributes['objectWidth'] ?? 0);
+    $style = $width > 0 && !in_array($align, ['wide', 'full'], true) ? ' style="width:' . $width . 'px"' : '';
+    $caption = trim((string)($attributes['objectCaption'] ?? ''));
+    $figcaption = $caption === ''
+        ? ''
+        : '<figcaption class="wp-element-caption eduCaption">' . nl2br(esc_html($caption)) . '</figcaption>';
+    return '<figure class="' . esc_attr(implode(' ', $classes)) . '"' . $style . '>' . $object . $figcaption . '</figure>';
+}
+
 //render frontend
 function es_render_callback($attributes) {
     // Any error here would end the whole page (and the editor's REST responses, which render the
@@ -249,7 +276,7 @@ function es_render_object($attributes) {
                 null
             );
             $utils = new mod_edusharing_utility_functions();
-            return $utils->get_rendering2_content($attributes);
+            return es_object_figure($utils->get_rendering2_content($attributes), $attributes, $align);
         }
         $nonce = wp_create_nonce( 'wp_rest' );
         $dataUrl = get_site_url() . '/wp-json/edusharing/v1/proxy/';
