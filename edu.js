@@ -91,6 +91,9 @@
             })
             .catch((err) => {
                 window.console.error('secured_node failed:', err);
+                // The server's notice ("The given object could not be fetched. ...") in the
+                // object's place, instead of a spinner that never ends.
+                esObject.empty().addClass('eduNotice').text(err?.message || 'edu-sharing object not available');
             });
     }
 

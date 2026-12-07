@@ -47,19 +47,19 @@ class mod_edusharing_utility_functions
     }
 
     /**
-     * @throws AppAuthException
-     * @throws Exception
+     * The container edu.js turns into the render component. The object is shown through the
+     * block's usage, not as the visitor (who may have no rights on it in the repository, or no
+     * repository account at all).
+     *
+     * @throws Exception if the post holds no usage for the block
      */
     public function get_rendering2_content($attributes): string {
-        $service = new class_mod_edusharing_service();
-        $usage_data = new stdClass();
-        $usage_data->ticket      = $service->get_ticket();
-        $usage_data->nodeId      = $attributes['nodeID'];
-        $usage_data->containerId = (string)get_the_ID();
-        $usage_data->resourceId  = (string)$attributes['resourceId'];
-        $usage_id = $service->get_usage_id(
-            $usage_data
+        require_once(plugin_dir_path(__FILE__) . 'class_mod_edusharing_post_usages.php');
+        $usage = (new mod_edusharing_post_usages())->usage_for(
+            (int)get_the_ID(),
+            (string)$attributes['resourceId']
         );
+        $usage_id = $usage->usageId;
         $node_id = urlencode($attributes['nodeID']);
         $nonce = wp_create_nonce( 'wp_rest' );
         return '<div class="eduContainer" data-type="esObject" data-node="' . $node_id .

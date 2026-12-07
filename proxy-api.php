@@ -19,55 +19,40 @@ add_action('rest_api_init', function () {
         'methods'  => 'GET',
         'callback' => 'edusharing_proxy',
         'args' => array(),
-        'permission_callback' => function (WP_REST_Request $request) {
-            return 'publish' === get_post_status( $request->get_param('containerId') );
-        }
+        // block-api.php: the post is public, or the visitor may read it.
+        'permission_callback' => 'es_rest_can_view_container',
     ));
     register_rest_route( 'edusharing/v1', 'redirect/',array(
         'methods'  => 'GET',
         'callback' => 'edusharing_redirect',
         'args' => array(),
-        'permission_callback' => function (WP_REST_Request $request) {
-            return 'publish' === get_post_status( $request->get_param('containerId') );
-        }
+        // block-api.php: the post is public, or the visitor may read it.
+        'permission_callback' => 'es_rest_can_view_container',
     ));
     register_rest_route( 'edusharing/v1', 'preview/',[
         'methods'  => 'GET',
         'callback' => 'edusharing_preview',
         'args' => [],
-        'permission_callback' => function (WP_REST_Request $request) {
-            return 'publish' === get_post_status( $request->get_param('containerId') );
-        }
+        // block-api.php: the post is public, or the visitor may read it.
+        'permission_callback' => 'es_rest_can_view_container',
     ]);
 });
 
 function edusharing_redirect(WP_REST_Request $request) {
     $service = new class_mod_edusharing_service();
-    $usage = new Usage(
-        $request->get_param('nodeId'),
-        $request->get_param('nodeVersion'),
-        $request->get_param('containerId'),
-        $request->get_param('resourceId'),
-        $request->get_param('usageId')
-    );
     try {
+        $usage = es_rest_usage($request);
         wp_redirect($service->get_usage_redirect_url($usage, $request->get_params()));
         // prevent wp from breaking the redirect process
         exit();
-    } catch (Exception $exception) {
+    } catch (Throwable $exception) {
         error_log($exception->getMessage());
+        return new WP_Error('edusharing_redirect_failed', __( 'The given object could not be fetched. It might be deleted.', 'edusharing' ), ['status' => 404]);
     }
 }
 
 function edusharing_proxy(WP_REST_Request $request) {
     $service = new class_mod_edusharing_service();
-    $usage = new Usage(
-        $request->get_param('nodeId'),
-        $request->get_param('nodeVersion'),
-        $request->get_param('containerId'),
-        $request->get_param('resourceId'),
-        ''
-    );
     $renderparams = [
         'width' => $request->get_param('width'),
         'height' => $request->get_param('height'),
@@ -77,8 +62,8 @@ function edusharing_proxy(WP_REST_Request $request) {
         'view' => $request->get_param('view')
     ];
     try {
-        $result = $service->get_node_by_usage($usage, $renderparams);
-    } catch (Exception $exception) {
+        $result = $service->get_node_by_usage(es_rest_usage($request), $renderparams);
+    } catch (Throwable $exception) {
         error_log($exception->getMessage());
         return __( 'The given object could not be fetched. It might be deleted.', 'edusharing' );
     }
@@ -87,14 +72,12 @@ function edusharing_proxy(WP_REST_Request $request) {
 
 function edusharing_preview(WP_REST_Request $request) {
     $service = new class_mod_edusharing_service();
-    $usage = new Usage(
-        nodeId     : $request->get_param('nodeId'),
-        nodeVersion: $request->get_param('version'),
-        containerId: $request->get_param('containerId'),
-        resourceId : $request->get_param('resourceId'),
-        usageId    : $request->get_param('usageId')
-    );
-    $preview = $service->get_preview_image($usage);
+    try {
+        $preview = $service->get_preview_image(es_rest_usage($request));
+    } catch (Throwable $exception) {
+        error_log($exception->getMessage());
+        return new WP_Error('edusharing_preview_failed', 'No preview', ['status' => 404]);
+    }
     // The body is raw image bytes, so it must bypass the REST server's JSON
     // serialization. Send headers and echo the binary directly, then exit.
     if (!headers_sent()) {

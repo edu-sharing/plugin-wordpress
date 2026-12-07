@@ -225,6 +225,23 @@ class class_mod_edusharing_service
         return $securednode;
     }
 
+    /**
+     * The secured node for rendering service 2, signed by the usage: the usage grants access to
+     * the object, whoever views it (the WordPress side checks that they may see the post).
+     *
+     * @throws NodeDeletedException
+     * @throws JsonException
+     * @throws Exception
+     */
+    public function get_secured_node_by_usage(Usage $usage): SecuredNode {
+        $securednode = $this->nodehelper->getSecuredNodeByUsage($usage, $this->utils->get_auth_key());
+        $securednode->previewUrl = '/wp-json/edusharing/v1/preview/?nodeId=' . rawurlencode($usage->nodeId)
+            . '&version=' . rawurlencode((string)$usage->nodeVersion)
+            . '&resourceId=' . rawurlencode($usage->resourceId)
+            . '&containerId=' . rawurlencode($usage->containerId);
+        return $securednode;
+    }
+
     public function get_preview_image(Usage $usage): CurlResult {
         return $this->nodehelper->getPreview($usage);
     }

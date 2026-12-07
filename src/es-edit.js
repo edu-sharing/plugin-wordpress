@@ -79,9 +79,10 @@ class esEdit extends Component {
     }
 
     componentWillUnmount() {
-        const { attributes, setAttributes } = this.props;
+        // No usage is deleted here: a block also unmounts when the editor switches to the code
+        // editor or the preview device, and a removed block may come back through undo. The
+        // usages follow the saved post (es_sync_post_usages on the server).
         this.mounted = false;
-        this.deleteUsage(attributes.objectUrl, attributes.resourceId); //deleteUsage
     }
 
     //toggles the placeholder
@@ -109,35 +110,14 @@ class esEdit extends Component {
         };
     }
 
-    deleteUsage(objectUrl, resourceId){
-        const { attributes, setAttributes } = this.props;
-        const post_id = wp.data.select("core/editor").getCurrentPostId();
-        const plugin_url = attributes.pluginURL + '/edusharing/';
-        wp.apiFetch({
-            path: 'edusharing/v1/deleteUsage/' +
-                '?post_id=' + post_id +
-                '&objectUrl=' + objectUrl +
-                '&resourceId=' + resourceId,
-        }).then(data => {
-        });
-    }
-
     listener = (event) => {
         const { attributes, setAttributes } = this.props;
         if (event.data.event === "APPLY_NODE") {
             const post_id = wp.data.select("core/editor").getCurrentPostId();
             const node = event.data.data;
             win.close();
-            //if there is an old object delete it's usage
-            if(attributes?.objectUrl){
-                wp.apiFetch({
-                    path: 'edusharing/v1/deleteUsage/' +
-                        '?post_id=' + post_id +
-                        '&objectUrl=' + attributes.objectUrl +
-                        '&resourceId=' + attributes.resourceId,
-                }).then(data => {
-                });
-            }
+            // The usage of a replaced object is deleted, and the new one created, when the post
+            // is saved.
             let height, width;
             const url = node.objectUrl;
             const version = node.properties["ccm:version"]?.[0] || node.properties['cclom:version']?.[0] || null;
@@ -175,18 +155,6 @@ class esEdit extends Component {
             };
             window.console.info(nodeAttributes);
             setAttributes(nodeAttributes);
-
-            //set new usage
-            const postTitle = wp.data.select("core/editor").getEditedPostAttribute('title');
-            wp.apiFetch({
-                path: 'edusharing/v1/setUsage/' +
-                    '?post_id=' + post_id +
-                    '&objectUrl=' + url +
-                    '&objectVersion=' + version +
-                    '&resourceId=' + resourceId +
-                    '&postTitle=' + encodeURIComponent(postTitle ?? ''),
-            }).then(data => {
-            });
 
             //remove event listener so only this block updates
             window.removeEventListener('message', this.listener, false );

@@ -26,6 +26,7 @@ require_once(dirname(__FILE__).'/proxy-api.php');
 require_once(dirname(__FILE__).'/block-api.php');
 require_once(plugin_dir_path(__FILE__) . '/classes/class_mod_edusharing_service.php');
 require_once(plugin_dir_path(__FILE__) . 'classes/class_mod_edusharing_utility_functions.php');
+require_once(plugin_dir_path(__FILE__) . 'classes/class_mod_edusharing_post_usages.php');
 require_once(plugin_dir_path(__FILE__) . 'eduSharingAutoloader.php');
 
 $post_ID = Null;
@@ -185,12 +186,38 @@ function es_widget_render_callback($attributes) {
     return wp_kses($html, $allowed);
 }
 
+/**
+ * What the website shows in place of an object it cannot show (deleted in the repository, no
+ * usage, repository unreachable, ...): the rest of the post stays intact.
+ */
+function es_object_notice(): string {
+    return '<div class="eduObject"><div class="eduNotice">'
+        . esc_html__( 'The given object could not be fetched. It might be deleted.', 'edusharing' )
+        . '</div></div>';
+}
+
 //render frontend
 function es_render_callback($attributes) {
+    // Any error here would end the whole page (and the editor's REST responses, which render the
+    // post as well) with a fatal error: show a notice in the object's place instead.
+    try {
+        return es_render_object($attributes);
+    } catch (Throwable $throwable) {
+        error_log('edu-sharing: object ' . ($attributes['nodeID'] ?? '?') . ' of post ' . get_the_ID()
+            . ' not shown: ' . $throwable->getMessage());
+        return es_object_notice();
+    }
+}
+
+function es_render_object($attributes) {
+    if (empty($attributes['nodeID'])) {
+        // A block without an object yet.
+        return false;
+    }
     $service = new class_mod_edusharing_service();
     $has_rendering2 = $service->has_rendering_2();
     $post_ID = get_the_ID();
-    $mediaType = $attributes['mediaType'];
+    $mediaType = $attributes['mediaType'] ?? '';
     $align = $attributes['align'] ?? '';
     // Block attributes are user-controlled (Contributors can write them): only allow known values.
     $align = in_array($align, ['left', 'right', 'center', 'wide', 'full'], true) ? $align : '';
@@ -258,24 +285,39 @@ function es_render_callback($attributes) {
 //if page or post is deleted permanently, delete the usage of each edusharing-object
 function delete_usage_on_post_delete($postid){
     //check if post is autosafe
-    if(!wp_is_post_autosave( $postid )){
-        $blocks = parse_blocks(get_post($postid)->post_content);
-        foreach ($blocks as $block) {
-            if ('es/edusharing-block' === $block['blockName']) {
-                $objectUrl = $block['attrs']['objectUrl'];
-                $resourceId = $block['attrs']['resourceId'];
-                $eduService = new class_mod_edusharing_service();
-                try {
-                    $eduService->delete_instance($objectUrl, (string)$postid, (string)$resourceId);
-                } catch (Exception $exception) {
-                    error_log($exception->getMessage());
-                }
+    if(!wp_is_post_autosave( $postid ) && !wp_is_post_revision( $postid )){
+        $post = get_post($postid);
+        if ($post) {
+            try {
+                (new mod_edusharing_post_usages())->delete_all($post);
+            } catch (Throwable $throwable) {
+                error_log('edu-sharing: usages of post ' . $postid . ' not deleted: ' . $throwable->getMessage());
             }
         }
     }
 }
 
 add_action('before_delete_post', 'delete_usage_on_post_delete');
+
+/**
+ * The usages follow the saved post: created for new blocks and deleted for removed ones when the
+ * post is saved, not when an object is chosen or a block leaves the editor. Revisions and
+ * autosaves keep no usages; a post in the trash keeps its usages, so that it can be restored.
+ */
+function es_sync_post_usages($post_id, $post, $update, $post_before) {
+    if (wp_is_post_revision($post_id) || wp_is_post_autosave($post_id)) {
+        return;
+    }
+    if (in_array($post->post_status, ['auto-draft', 'trash', 'inherit'], true)) {
+        return;
+    }
+    try {
+        (new mod_edusharing_post_usages())->sync($post, $post_before instanceof WP_Post ? $post_before : null);
+    } catch (Throwable $throwable) {
+        error_log('edu-sharing: usages of post ' . $post_id . ' not updated: ' . $throwable->getMessage());
+    }
+}
+add_action('wp_after_insert_post', 'es_sync_post_usages', 10, 4);
 
 // output for edu-sharing metadata
 function add_edusharing_metadata_feed() {
