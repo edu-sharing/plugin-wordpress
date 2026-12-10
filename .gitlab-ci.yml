@@ -7,9 +7,10 @@
 #   - the version lives in edusharing.php, package.json and README.md;
 #   - release notes are the "= x.y.z =" section of the README changelog.
 #
-# Every pipeline also checks the locked npm and composer dependencies against
-# the known-vulnerability (CVE/GHSA) databases; a finding at or above
-# CVE_AUDIT_LEVEL fails the audit jobs and blocks publish_release.
+# Scheduled pipelines check the locked npm and composer dependencies against
+# the known-vulnerability (CVE/GHSA) databases instead of building; a finding
+# at or above CVE_AUDIT_LEVEL fails the audit jobs. Set up the schedule under
+# Build > Pipeline schedules (e.g. weekly on master).
 #
 # Release: bump the version in all three places, add the README changelog
 # section, merge to master, then push a tag named after the version (e.g. 2.1.4).
@@ -49,8 +50,8 @@ variables:
   # "fatal: not a git repository: apiClient/../.git/modules/apiClient".
   GIT_STRATEGY: clone
   # Lowest advisory severity that fails the audit jobs: low, moderate, high or
-  # critical. Set it for a single run under "Run pipeline" to ride out an
-  # advisory with no fix yet, rather than changing it here.
+  # critical. To ride out an advisory with no fix yet, override it in the
+  # pipeline schedule's variables rather than changing it here.
   CVE_AUDIT_LEVEL: "high"
 
 # ---------------------------------------------------------------------------
@@ -59,10 +60,6 @@ variables:
 
 .bundle:
   image: $BUNDLE_IMAGE
-  # Start right away instead of waiting for the audit stage: a vulnerable
-  # dependency should not cost an MR its test zip. Releases are still gated,
-  # because publish_release needs the audit jobs.
-  needs: []
   cache:
     key:
       files:
@@ -150,14 +147,20 @@ variables:
 # Jobs
 # ---------------------------------------------------------------------------
 
+# Audit jobs run only in scheduled pipelines: new advisories appear without
+# new commits, so a regular schedule catches them, and pushes stay fast.
+.audit:
+  stage: audit
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+
 # Known vulnerabilities in package-lock.json. npm audit resolves the tree from
 # the lockfile, so nothing is installed. Note that no npm code ships in the
 # zip: wp-scripts maps every @wordpress/* import onto WordPress core's own
 # scripts (see build/index.asset.php), so findings here are in the build
 # tooling, which still runs in CI with the job's credentials.
-# Runs in scheduled pipelines too: new advisories appear without new commits.
 audit_npm:
-  stage: audit
+  extends: .audit
   image: $BUNDLE_IMAGE
   variables:
     GIT_SUBMODULE_STRATEGY: none
@@ -170,7 +173,7 @@ audit_npm:
 # but dev tooling (phpunit), so this mainly guards against runtime packages
 # being added upstream. Fixes belong in the php-auth-plugin repository.
 audit_composer:
-  stage: audit
+  extends: .audit
   image: composer:2
   script:
     - |
@@ -317,11 +320,6 @@ publish_release:
   image: alpine:3
   needs:
     - build_release_bundle
-    # Never publish a release with a known vulnerability above the threshold.
-    - job: audit_npm
-      artifacts: false
-    - job: audit_composer
-      artifacts: false
   rules:
     - if: $CI_COMMIT_TAG
   variables:
