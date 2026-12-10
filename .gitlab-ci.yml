@@ -7,10 +7,15 @@
 #   - the version lives in edusharing.php, package.json and README.md;
 #   - release notes are the "= x.y.z =" section of the README changelog.
 #
+# Every pipeline also checks the locked npm and composer dependencies against
+# the known-vulnerability (CVE/GHSA) databases; a finding at or above
+# CVE_AUDIT_LEVEL fails the audit jobs and blocks publish_release.
+#
 # Release: bump the version in all three places, add the README changelog
 # section, merge to master, then push a tag named after the version (e.g. 2.1.4).
 
 stages:
+  - audit
   - build
   - release
 
@@ -43,6 +48,10 @@ variables:
   # strategy the runner's own submodule step then fails with
   # "fatal: not a git repository: apiClient/../.git/modules/apiClient".
   GIT_STRATEGY: clone
+  # Lowest advisory severity that fails the audit jobs: low, moderate, high or
+  # critical. Set it for a single run under "Run pipeline" to ride out an
+  # advisory with no fix yet, rather than changing it here.
+  CVE_AUDIT_LEVEL: "high"
 
 # ---------------------------------------------------------------------------
 # Shared building blocks
@@ -50,6 +59,10 @@ variables:
 
 .bundle:
   image: $BUNDLE_IMAGE
+  # Start right away instead of waiting for the audit stage: a vulnerable
+  # dependency should not cost an MR its test zip. Releases are still gated,
+  # because publish_release needs the audit jobs.
+  needs: []
   cache:
     key:
       files:
@@ -137,11 +150,61 @@ variables:
 # Jobs
 # ---------------------------------------------------------------------------
 
+# Known vulnerabilities in package-lock.json. npm audit resolves the tree from
+# the lockfile, so nothing is installed. Note that no npm code ships in the
+# zip: wp-scripts maps every @wordpress/* import onto WordPress core's own
+# scripts (see build/index.asset.php), so findings here are in the build
+# tooling, which still runs in CI with the job's credentials.
+# Runs in scheduled pipelines too: new advisories appear without new commits.
+audit_npm:
+  stage: audit
+  image: $BUNDLE_IMAGE
+  variables:
+    GIT_SUBMODULE_STRATEGY: none
+  script:
+    - echo "Failing on npm advisories of severity $CVE_AUDIT_LEVEL or higher."
+    - npm audit --audit-level="$CVE_AUDIT_LEVEL"
+
+# Known vulnerabilities in the apiClient submodule's composer.lock. The zip
+# ships only apiClient/src/EduSharing, and the lock currently holds nothing
+# but dev tooling (phpunit), so this mainly guards against runtime packages
+# being added upstream. Fixes belong in the php-auth-plugin repository.
+audit_composer:
+  stage: audit
+  image: composer:2
+  script:
+    - |
+      set -eu
+
+      if [ ! -f apiClient/composer.lock ]; then
+        echo "apiClient/composer.lock is missing - is the apiClient submodule checked out?"
+        git submodule status --recursive 2>&1 || true
+        exit 1
+      fi
+
+      # composer has no threshold option, only a list of severities to ignore;
+      # it also says "medium" where npm says "moderate".
+      case "$CVE_AUDIT_LEVEL" in
+        low)      IGNORE="" ;;
+        moderate) IGNORE="--ignore-severity=low" ;;
+        high)     IGNORE="--ignore-severity=low --ignore-severity=medium" ;;
+        critical) IGNORE="--ignore-severity=low --ignore-severity=medium --ignore-severity=high" ;;
+        *) echo "CVE_AUDIT_LEVEL must be low, moderate, high or critical, not '$CVE_AUDIT_LEVEL'."; exit 1 ;;
+      esac
+
+      echo "Failing on composer advisories of severity $CVE_AUDIT_LEVEL or higher."
+      cd apiClient
+      # Abandoned packages are reported, not fatal: that is not a vulnerability.
+      composer audit --locked --no-interaction --abandoned=report $IGNORE
+
 # Test zip for merge requests and branches.
 build_bundle:
   extends: .bundle
   stage: build
   rules:
+    # Scheduled pipelines exist for the audit jobs; they need no zip.
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
     - if: $CI_COMMIT_TAG == null
   artifacts:
     name: "$PLUGIN_SLUG-$CI_COMMIT_REF_SLUG"
@@ -254,6 +317,11 @@ publish_release:
   image: alpine:3
   needs:
     - build_release_bundle
+    # Never publish a release with a known vulnerability above the threshold.
+    - job: audit_npm
+      artifacts: false
+    - job: audit_composer
+      artifacts: false
   rules:
     - if: $CI_COMMIT_TAG
   variables:
